@@ -1,0 +1,6 @@
+Professional flat technical diagram, 3:2 landscape, pure white background, dark charcoal lines and text, one accent color blue #3F62B8. Clean sans-serif labels, no icons, no decoration, no shadows.
+Two large panels side by side with a thick vertical dashed line between them.
+Left panel, outlined, title "Public GitHub", contains four stacked boxes: "Source code", "Docs + design", "Tests", "Sample data".
+Right panel, blue header with white title "Private", contains four stacked boxes: "Checklist data", "Shops + prices", "My records", "Keys".
+In the centre on the dashed line, one small blue rounded box labeled "Push check". No arrows.
+No other text anywhere. Spell every label exactly as given. Nothing cropped, generous margins.

@@ -1,0 +1,51 @@
+# 테슬라 인도 체크리스트
+
+[English](README.md)
+
+모델 Y 신차를 계약한 날부터 인도 뒤 1년까지 챙길 일을 정리하는 개인용 체크리스트입니다.
+
+> **상태: 계획을 마치고 실측하는 중입니다.** 아직 쓸 수 있는 앱은 없습니다. 아래 화면은 디자인 시안입니다.
+>
+> 비공식 개인 프로젝트이며 테슬라와 관계가 없습니다.
+
+![홈 화면 시안](docs/images/design-mac-home.png)
+
+## 왜 만드나
+
+공식 절차는 찾기 쉽습니다. 어려운 것은 틴팅 업체와 매트 고르기입니다. 후기는 흩어져 있고 광고가 많이 섞여 있습니다. 그래서 매일 아침 후기를 읽어 추천 한 곳과 달라진 점만 알려 주려고 합니다.
+
+## 만들 기능
+
+- 8단계 할 일과, 계약일·인도일로 계산한 기한
+- 틴팅 업체 추천 한 곳과 대안 한 곳
+- 고를 수 있는 짧은 물건 목록과 최저가 표시
+- 달라진 점이나 기한이 온 할 일이 있는 날에만 오는 07:00 메일
+- 인터넷이 끊겨도 되는 인도 당일 확인
+
+## 소스는 공개, 데이터는 비공개
+
+![공개와 비공개](docs/images/plan-public-private.png)
+
+저장소에는 코드, 문서, 지어낸 예시 자료만 있습니다. 실제 체크리스트와 업체, 가격, 개인 기록은 넣지 않습니다. 올릴 때마다 이력 전체를 검사합니다.
+
+## 작동 방식 (계획)
+
+![구조](docs/images/plan-architecture.png)
+
+- **아침 작업:** Python 표준 라이브러리, 맥에서 예약 실행
+- **웹사이트:** Next.js 정적 화면과 TypeScript, Cloudflare Workers와 D1, 로그인해야 열림
+
+## 개발
+
+```bash
+python3.13 -m venv venv
+venv/bin/pip install -r requirements-dev.txt
+git config core.hooksPath scripts/hooks
+venv/bin/pytest
+```
+
+`scripts/verify.sh`는 린트, 타입, 시험, 개인 자료를 검사합니다. 개인 자료 검사에는 직접 만든 `private/blocklist.txt`가 필요합니다. 사는 지역이나 업체 이름처럼 올리면 안 되는 낱말을 한 줄에 하나씩 적습니다.
+
+## 문서
+
+[SPEC](docs/SPEC.md) · [PLAN](docs/PLAN.md) · [DESIGN](docs/DESIGN.md) · [TASKS](docs/TASKS.md)

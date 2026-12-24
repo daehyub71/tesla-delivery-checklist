@@ -1,0 +1,5 @@
+Professional flat technical data-flow diagram, 3:2 landscape, pure white background, dark charcoal lines and text, one accent color blue #3F62B8. Clean sans-serif labels, no icons, no decoration, no shadows.
+Left column: a dashed box titled "Leads" containing five stacked small boxes: "Naver Search", "Naver Cafe", "YouTube", "Web Search", "Overseas". Below it a solid box titled "Evidence" containing four stacked small boxes: "Tesla official", "Subsidy notices", "Law / Tax", "Recall / Insurance".
+An arrow from Leads goes to a box "Group + Owner review". An arrow from that box goes down to a box "Source check". An arrow from Evidence goes to "Source check".
+An arrow from "Source check" goes right to a box "Checklist data (private)". An arrow goes right to a blue filled box with white text "My site (login only)". To its right, a double-headed arrow to a phone outline labeled "My checks".
+No other text anywhere. Do not add any "Public" label. Spell every label exactly as given. Nothing cropped, generous margins.

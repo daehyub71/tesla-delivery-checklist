@@ -1,0 +1,30 @@
+# 데이터는 올리지 않는다 (SPEC N7)
+private/
+*.sqlite
+*.db
+.env
+.env.*
+!.env.example
+.dev.vars
+
+# 쓰지 않는 이전 시안
+docs/images/ui-*
+docs/images/v2-*
+docs/images/item-*
+docs/images/prompts/ui-*
+docs/images/prompts/v2-*
+docs/images/prompts/item-*
+docs/images/logs/
+
+venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.verify/
+node_modules/
+.next/
+out/
+.wrangler/
+.DS_Store

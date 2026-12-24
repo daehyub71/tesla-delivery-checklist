@@ -1,0 +1,4 @@
+#!/bin/sh
+# 개인 자료가 이력에 섞였으면 올리지 않는다.
+cd "$(git rev-parse --show-toplevel)" || exit 1
+exec venv/bin/python -m scripts.check_private --history
