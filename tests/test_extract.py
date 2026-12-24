@@ -64,3 +64,7 @@ def test_find_prices_vat(text: str, vat: str) -> None:
 )
 def test_find_hours(text: str, expected: tuple[int, int] | None) -> None:
     assert find_hours(text) == expected
+
+
+def test_find_prices_skips_partial_work() -> None:
+    assert find_prices("측후면만 틴팅 60만원에 했어요") == []

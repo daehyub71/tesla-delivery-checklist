@@ -17,11 +17,11 @@ BLOCKLIST = "private/blocklist.txt"
 
 PATTERNS: dict[str, re.Pattern[str]] = {
     "메일 주소": re.compile(
-        r"[\w.+-]{2,}@(?!users\.noreply\.github\.com|anthropic\.com)(?:[\w-]+\.)+[a-zA-Z]{2,}\b",
+        r"[\w.+-]{2,}@(?!users\.noreply\.github\.com|anthropic\.com|example\.(?:com|org)\b)(?:[\w-]+\.)+[a-zA-Z]{2,}\b",
         re.ASCII,
     ),
-    "전화번호": re.compile(r"\b01[016789][- ]?\d{3,4}[- ]?\d{4}\b"),
-    "네이버 글 주소": re.compile(r"(?:blog|cafe)\.naver\.com/\w+/\d+"),
+    "전화번호": re.compile(r"\b01[016789][- ]?(?!0000)\d{3,4}[- ]?\d{4}\b"),
+    "네이버 글 주소": re.compile(r"(?:blog|cafe)\.naver\.com/(?!exampleid/)\w+/\d+"),
     "맥 사용자 경로": re.compile(r"/Users/\w+"),
     "차대번호": re.compile(r"\b(?:5YJ|7SA|LRW|XP7)[A-HJ-NPR-Z0-9]{14}\b"),
     "토큰": re.compile(

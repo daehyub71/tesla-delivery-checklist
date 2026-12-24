@@ -4,7 +4,7 @@
 
 모델 Y 신차를 계약한 날부터 인도 뒤 1년까지 챙길 일을 정리하는 개인용 체크리스트입니다.
 
-> **상태: 계획을 마치고 실측하는 중입니다.** 아직 쓸 수 있는 앱은 없습니다. 아래 화면은 디자인 시안입니다.
+> **상태: 아침 작업이 돌아갑니다. 웹사이트는 아직 없습니다.** 아래 화면은 디자인 시안입니다.
 >
 > 비공식 개인 프로젝트이며 테슬라와 관계가 없습니다.
 
@@ -45,6 +45,14 @@ venv/bin/pytest
 ```
 
 `scripts/verify.sh`는 린트, 타입, 시험, 개인 자료를 검사합니다. 개인 자료 검사에는 직접 만든 `private/blocklist.txt`가 필요합니다. 사는 지역이나 업체 이름처럼 올리면 안 되는 낱말을 한 줄에 하나씩 적습니다.
+
+아침 작업은 `~/.cache/tesla-delivery-checklist/morning/`의 `config.json`(검색어, 업체, 물건)과 `mail.env`(지메일 앱 비밀번호)를 읽습니다. [ego lite](https://lite.ego.app) 브라우저가 필요합니다.
+
+```bash
+venv/bin/python -m morning.run --dry-run   # 저장하거나 보내지 않고 확인
+venv/bin/python -m morning.mark 틴팅 완료    # 예약했으면 그만 찾기
+scripts/install_launchd.sh --load          # 매일 07:00 예약
+```
 
 ## 문서
 

@@ -4,7 +4,7 @@
 
 A personal checklist for a new Model Y, from the day of the order to one year after delivery.
 
-> **Status: planning finished, measurements in progress.** The app does not exist yet. The screens below are design mockups.
+> **Status: the morning job works. The website does not exist yet.** The screens below are design mockups.
 >
 > This is an unofficial personal project. It is not affiliated with or endorsed by Tesla.
 
@@ -45,6 +45,14 @@ venv/bin/pytest
 ```
 
 `scripts/verify.sh` runs the linter, type check, tests, and private-data check. The last one needs your own `private/blocklist.txt`: one forbidden word per line, such as your city or shop names.
+
+The morning job reads `config.json` (search terms, shops, items) and `mail.env` (Gmail app password) from `~/.cache/tesla-delivery-checklist/morning/`. It needs the [ego lite](https://lite.ego.app) browser.
+
+```bash
+venv/bin/python -m morning.run --dry-run   # check without saving or sending
+venv/bin/python -m morning.mark 틴팅 완료    # tinting is booked, stop looking
+scripts/install_launchd.sh --load          # schedule for 07:00 every day
+```
 
 ## Documents (Korean)
 

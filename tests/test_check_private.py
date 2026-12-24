@@ -8,7 +8,7 @@ import pytest
 from scripts.check_private import _decode, find_problems, load_terms, main
 
 TERMS = ["가나동", "sampleshop"]
-MAIL = "someone" + "@" + "example.org"
+MAIL = "someone" + "@" + "mail-host.net"
 
 
 def test_find_problems_clean_text() -> None:
@@ -43,6 +43,7 @@ def test_find_problems_patterns(text: str) -> None:
 
 
 def test_find_problems_allows_noreply() -> None:
+    assert find_problems("a.md", "a.b@example.com 010-0000-0000", []) == []
     text = "1+user@" + "users.noreply.github.com noreply@" + "anthropic.com"
     assert find_problems("a.md", text, []) == []
 
