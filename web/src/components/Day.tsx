@@ -3,6 +3,7 @@
 import { useRef, useState, type KeyboardEvent } from "react";
 import { useRecords } from "@/lib/records";
 import type { Item, Part } from "@/lib/types";
+import { Photos } from "./Photos";
 import { Picture } from "./Picture";
 
 const PARTS: Part[] = ["인도장", "업체"];
@@ -106,7 +107,7 @@ export function Day({ items }: { items: Item[] }) {
                     >
                       <span className="block font-semibold">{`${r.order}. ${r.item.title}`}</span>
                       <span className="block text-sm text-sub">
-                        {r.look} <span className="ml-1 underline underline-offset-4">{open ? "접기" : "방법"}</span>
+                        {r.look} <span className="ml-1 underline underline-offset-4">{open ? "접기" : r.item.photos ? `방법과 사진 ${r.item.photos.length}장` : "방법"}</span>
                       </span>
                     </button>
                     <div className="flex shrink-0 gap-2">
@@ -133,13 +134,14 @@ export function Day({ items }: { items: Item[] }) {
                     </div>
                   </div>
                   {open && (
-                    <div id={`how-${r.item.id}`} className="mt-2 grid gap-4 sm:grid-cols-[240px_minmax(0,1fr)]">
-                      {r.item.image && <Picture name={r.item.image} eager className="aspect-[3/2] w-full rounded" />}
+                    <div id={`how-${r.item.id}`} className={`mt-2 grid gap-4 ${r.item.photos ? "" : "sm:grid-cols-[240px_minmax(0,1fr)]"}`}>
+                      {r.item.image && !r.item.photos && <Picture name={r.item.image} eager className="aspect-[3/2] w-full rounded" />}
                       <ul className="list-disc space-y-1 pl-5 text-sm">
                         {r.item.how.map((h) => (
                           <li key={h}>{h}</li>
                         ))}
                       </ul>
+                      {r.item.photos && <Photos photos={r.item.photos} />}
                     </div>
                   )}
                 </li>

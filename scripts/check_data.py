@@ -80,6 +80,10 @@ def check_checklist(items: Any, today: date) -> list[str]:
         if spot is not None and (spot.get("part") not in PARTS or row.get("stage") != "인도 당일"):
             errors.append(f"{where}: 인도 당일 확인 항목 형식이 틀림")
         _sources(row.get("sources"), where, today, errors)
+        for photo in row.get("photos") or []:
+            _text(photo, "caption", f"{where} 사진", errors)
+            _text(photo, "image", f"{where} 사진", errors)
+            _sources([photo.get("source") or {}], f"{where} 사진", today, errors)
     missing = [s for s in STAGES if s not in {row.get("stage") for row in items}]
     errors += [f"checklist: {stage} 단계가 비어 있음" for stage in missing]
     return errors
@@ -155,8 +159,9 @@ def check_buys(buys: Any, item_ids: set[str]) -> list[str]:
 def check_images(rows: Sequence[dict[str, Any]], folder: Path) -> list[str]:
     """그림을 적은 항목은 img 폴더에 그 파일이 있어야 한다."""
     errors: list[str] = []
-    for row in rows:
-        name = row.get("image")
+    named = [(row, row.get("image")) for row in rows]
+    named += [(row, photo.get("image")) for row in rows for photo in row.get("photos") or []]
+    for row, name in named:
         if name is None:
             continue
         where = str(row.get("id") or "id 없음")

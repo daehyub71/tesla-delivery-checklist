@@ -24,6 +24,9 @@ export type Profile = {
   subsidy: "yes" | "no";
 };
 
+/** 실제로 찍은 사진. 무엇을 봐야 하는지 설명과 출처를 함께 적는다 */
+export type Photo = { image: string; caption: string; source: Source };
+
 export type Item = {
   id: string;
   stage: Stage;
@@ -43,6 +46,8 @@ export type Item = {
   sources: Source[];
   /** 그림 파일 이름. 자료 폴더의 img 에 있고 /item/ 으로 나간다 */
   image?: string;
+  /** 실제 사진. 있으면 그림 대신 보인다 */
+  photos?: Photo[];
 };
 
 export type Rule = {

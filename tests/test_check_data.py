@@ -148,3 +148,11 @@ def test_check_data_buys_rejects_bad_id_and_item_clash() -> None:
     errors = check_picks(_picks_with([bad, clash]), TODAY)
     assert any("영문·숫자" in e for e in errors)
     assert any("물건 id 와 겹침" in e for e in errors)
+
+
+def test_check_data_photo_needs_caption_source_and_file(tmp_path: Path) -> None:
+    items = _items()
+    items[0]["photos"] = [{"image": "a.webp", "caption": "", "source": {}}]
+    errors = check_checklist(items, TODAY)
+    assert any("사진: caption" in e for e in errors) and any("사진: 근거 주소" in e for e in errors)
+    assert any("a.webp" in e for e in check_images(items, tmp_path))

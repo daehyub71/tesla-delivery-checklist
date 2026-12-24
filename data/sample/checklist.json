@@ -167,7 +167,18 @@
    "order": 1,
    "look": "흠과 틈"
   },
-  "image": "car.webp"
+  "image": "car.webp",
+  "photos": [
+   {
+    "image": "car.webp",
+    "caption": "예시: 이렇게 보이면 정상",
+    "source": {
+     "name": "예시 안내",
+     "url": "https://example.com/guide",
+     "checkedAt": "2026-01-05"
+    }
+   }
+  ]
  },
  {
   "id": "sample-out-2",

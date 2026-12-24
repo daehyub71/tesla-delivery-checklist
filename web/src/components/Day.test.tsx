@@ -52,12 +52,15 @@ describe("Day", () => {
   it("방법을 누르면 확인 방법이 펼쳐진다", () => {
     render(<Day items={ITEMS} />);
     const row = rowOf(SITE[0]);
-    const toggle = within(row).getByRole("button", { name: /방법$/ });
+    const toggle = within(row).getByRole("button", { name: /방법/ });
     expect(toggle).toHaveAttribute("aria-expanded", "false");
 
     fireEvent.click(toggle);
     expect(toggle).toHaveAttribute("aria-expanded", "true");
     expect(within(row).getByText(SITE[0].how[0])).toBeInTheDocument();
+    const photo = SITE[0].photos?.[0];
+    expect(within(row).getByRole("img", { name: photo?.caption })).toHaveAttribute("src", `/item/${photo?.image}`);
+    expect(within(row).getByRole("link", { name: photo?.source.name })).toHaveAttribute("href", photo?.source.url);
   });
 
   it("탭은 화살표 키로 옮겨 가고 선택과 포커스가 함께 움직인다", () => {

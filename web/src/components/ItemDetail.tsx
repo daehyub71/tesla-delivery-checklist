@@ -4,6 +4,7 @@ import Link from "next/link";
 import { baseDates, dueDate, dueLabel, isDone } from "@/lib/plan";
 import { useRecords, useToday } from "@/lib/records";
 import type { Item, Profile } from "@/lib/types";
+import { Photos } from "./Photos";
 import { Picture } from "./Picture";
 
 /** 항목 하나의 자세한 화면. 왜, 하는 방법, 준비물, 기한, 근거, 완료 버튼. */
@@ -42,6 +43,13 @@ export function ItemDetail({ item, profile }: { item: Item; profile: Profile }) 
               ))}
             </ol>
           </section>
+
+          {item.photos && (
+            <section className="mt-8">
+              <h2 className="mb-3 text-lg font-semibold">실제 사진</h2>
+              <Photos photos={item.photos} />
+            </section>
+          )}
 
           {item.prepare && item.prepare.length > 0 && (
             <section className="mt-8 max-w-2xl">
