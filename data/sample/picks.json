@@ -45,7 +45,8 @@
       "name": "예시 안내",
       "url": "https://example.com/guide",
       "checkedAt": "2026-01-05"
-     }
+     },
+     "image": "mat.webp"
     },
     {
      "id": "b",
@@ -59,7 +60,8 @@
       "name": "예시 안내",
       "url": "https://example.com/guide",
       "checkedAt": "2026-01-05"
-     }
+     },
+     "image": "mat.webp"
     },
     {
      "id": "c",

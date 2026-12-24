@@ -5,6 +5,7 @@ import { Hero } from "@/components/Hero";
 import { man, morningStatus, openChanges, pricedOptions, won } from "@/lib/picks";
 import { useRecords, useToday } from "@/lib/records";
 import type { Morning, Picks as PicksData } from "@/lib/types";
+import { Picture } from "./Picture";
 
 const SOFT_BUTTON =
   "inline-flex min-h-11 items-center justify-center rounded bg-soft px-4 text-sm font-semibold";
@@ -200,10 +201,7 @@ function ItemBlock({
   const options = pricedOptions(item, morning);
 
   return (
-    <article id={item.id} className="mt-12 grid gap-8 md:grid-cols-[220px_minmax(0,1fr)_200px] md:gap-10">
-      {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img src="/img/mats.webp" alt="" className="aspect-square w-40 rounded object-cover md:w-full" />
-
+    <article id={item.id} className="mt-12 grid gap-8 md:grid-cols-[minmax(0,1fr)_200px] md:gap-10">
       <div>
         <h2 className="text-2xl font-semibold">{`${item.title} 고르기`}</h2>
         <p className="mt-1 text-sm text-sub">{`${item.must} · 배송비 포함 · ${okToday ? "오늘 확인" : "이전 가격"}`}</p>
@@ -223,20 +221,23 @@ function ItemBlock({
               const recommended = o.verdict.includes("추천");
               return (
                 <li key={o.id} className="flex flex-col gap-3 py-4 sm:flex-row sm:items-center sm:justify-between">
-                  <div>
-                    <p className="flex flex-wrap items-center gap-2 font-semibold">
-                      {o.name}
-                      {o.lowest && (
-                        <span className="rounded bg-ink px-1.5 py-0.5 text-xs font-semibold text-white">최저가</span>
-                      )}
-                      {recommended && (
-                        <span className="rounded border border-sub px-1.5 py-0.5 text-xs font-semibold">추천</span>
-                      )}
-                    </p>
-                    <p className="text-sm text-sub">{`구매평 ${o.reviews.toLocaleString("ko-KR")}개${o.reviews < 10 ? "(구매평 적음)" : ""} · 평점 ${o.rating}${recommended ? "" : ` · ${o.verdict}`}`}</p>
-                    <p className="text-sm text-sub">{o.note}</p>
+                  <div className="flex items-start gap-4">
+                    {o.image && <Picture name={o.image} className="size-24 shrink-0 md:size-32 rounded" />}
+                    <div>
+                      <p className="flex flex-wrap items-center gap-2 font-semibold">
+                        {o.name}
+                        {o.lowest && (
+                          <span className="rounded bg-ink px-1.5 py-0.5 text-xs font-semibold text-white">최저가</span>
+                        )}
+                        {recommended && (
+                          <span className="rounded border border-sub px-1.5 py-0.5 text-xs font-semibold">추천</span>
+                        )}
+                      </p>
+                      <p className="text-sm text-sub">{`구매평 ${o.reviews.toLocaleString("ko-KR")}개${o.reviews < 10 ? "(구매평 적음)" : ""} · 평점 ${o.rating}${recommended ? "" : ` · ${o.verdict}`}`}</p>
+                      <p className="text-sm text-sub">{o.note}</p>
+                    </div>
                   </div>
-                  <div className="flex flex-wrap items-center gap-3 sm:justify-end">
+                  <div className="flex flex-wrap items-center gap-3 sm:shrink-0 sm:justify-end">
                     <div className="text-right">
                       <p className="text-lg font-semibold">{won(o.nowWon)}</p>
                       {o.stale && <p className="text-xs text-sub">{`${o.source.checkedAt} 가격`}</p>}

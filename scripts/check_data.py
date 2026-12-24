@@ -4,6 +4,7 @@
 """
 
 import json
+import re
 import sys
 from collections.abc import Sequence
 from datetime import date
@@ -20,6 +21,7 @@ CONDITIONS = {
     "charging": {"home", "work", "public"},
     "subsidy": {"yes", "no"},
 }
+IMAGE_NAME = re.compile(r"[a-z0-9-]+\.webp")
 PARTS = ("외관", "실내", "서류")
 # 카페 글과 제휴·단축 주소는 근거로 쓰지 않는다
 BAD_HOSTS = ("cafe.naver.com", "naver.me", "link.coupang.com", "coupa.ng")
@@ -121,6 +123,21 @@ def check_picks(picks: Any, today: date) -> list[str]:
     return errors
 
 
+def check_images(rows: Sequence[dict[str, Any]], folder: Path) -> list[str]:
+    """그림을 적은 항목은 img 폴더에 그 파일이 있어야 한다."""
+    errors: list[str] = []
+    for row in rows:
+        name = row.get("image")
+        if name is None:
+            continue
+        where = str(row.get("id") or "id 없음")
+        if not isinstance(name, str) or not IMAGE_NAME.fullmatch(name):
+            errors.append(f"{where}: 그림 이름은 영문 소문자·숫자·-의 webp")
+        elif not (folder / "img" / name).is_file():
+            errors.append(f"{where}: 그림 파일이 없음 {name}")
+    return errors
+
+
 def check_folder(folder: Path, today: date) -> list[str]:
     """폴더의 자료 파일을 읽어 검사한다."""
     loaded: dict[str, Any] = {}
@@ -133,6 +150,8 @@ def check_folder(folder: Path, today: date) -> list[str]:
         check_checklist(loaded["checklist"], today)
         + check_rules(loaded["rules"], today)
         + check_picks(loaded["picks"], today)
+        + check_images(loaded["checklist"], folder)
+        + check_images([o for i in loaded["picks"]["items"] for o in i["options"]], folder)
     )
 
 

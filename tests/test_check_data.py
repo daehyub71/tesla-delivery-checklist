@@ -6,7 +6,15 @@ from datetime import date
 from pathlib import Path
 from typing import Any
 
-from scripts.check_data import ROOT, STAGES, check_checklist, check_folder, check_picks, check_rules
+from scripts.check_data import (
+    ROOT,
+    STAGES,
+    check_checklist,
+    check_folder,
+    check_images,
+    check_picks,
+    check_rules,
+)
 
 TODAY = date(2026, 12, 24)
 SOURCE = {"name": "안내", "url": "https://example.com/a", "checkedAt": "2026-12-24"}
@@ -83,3 +91,18 @@ def test_check_data_picks_need_one_recommendation() -> None:
 
 def test_check_data_missing_file(tmp_path: Path) -> None:
     assert "읽지 못함" in check_folder(tmp_path, TODAY)[0]
+
+
+def test_check_data_image_file_must_exist(tmp_path: Path) -> None:
+    (tmp_path / "img").mkdir()
+    (tmp_path / "img/a.webp").write_bytes(b"x")
+    rows = [
+        {"id": "none"},
+        {"id": "ok", "image": "a.webp"},
+        {"id": "gone", "image": "b.webp"},
+        {"id": "path", "image": "../a.webp"},
+    ]
+    errors = check_images(rows, tmp_path)
+    assert len(errors) == 2
+    assert errors[0].startswith("gone: 그림 파일이 없음")
+    assert errors[1].startswith("path: 그림 이름")

@@ -88,9 +88,10 @@ describe("Todo", () => {
     expect(screen.getByText(/개 중 1개를 마쳤습니다/)).toBeInTheDocument();
   });
 
-  it("인도 당일 확인 항목은 줄줄이 보이지 않고 한 줄로 /day/ 에 연결된다", () => {
+  it("인도 당일 확인 항목은 체크 단추 없이 그림으로 보이고 /day/ 에 연결된다", () => {
     render(<Todo items={items} profile={profileSample} />);
-    expect(screen.queryByText("예시: 앞쪽")).toBeNull();
+    expect(screen.queryByRole("button", { name: "예시: 앞쪽 완료" })).toBeNull();
+    expect(screen.getByRole("link", { name: "예시: 앞쪽" })).toHaveAttribute("href", expect.stringMatching(/sample-out-1/));
     const line = screen.getByRole("link", { name: "인도 당일 확인 7개" });
     expect(line).toHaveAttribute("href", expect.stringMatching(/^\/day\/?$/));
   });
@@ -99,5 +100,12 @@ describe("Todo", () => {
     store.today = "2026-01-20";
     render(<Todo items={items} profile={profileSample} />);
     expect(screen.getByText(/필수 · 8일 지남/).className).toContain("text-bad");
+  });
+
+  it("그림이 있는 항목에만 작은 그림을 붙인다", () => {
+    const { container } = render(<Todo items={items} profile={profileSample} />);
+    const shown = [...container.querySelectorAll('li img[src^="/item/"]')].map((i) => i.getAttribute("src"));
+    // 날짜, 매트, 인도 당일 두 곳
+    expect(shown).toEqual(["/item/car.webp", "/item/mat.webp", "/item/car.webp", "/item/car.webp"]);
   });
 });

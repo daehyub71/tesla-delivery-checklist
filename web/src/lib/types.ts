@@ -41,6 +41,8 @@ export type Item = {
   /** 추천 화면으로 이어진다: "tint" 또는 물건 id */
   link?: string;
   sources: Source[];
+  /** 그림 파일 이름. 자료 폴더의 img 에 있고 /item/ 으로 나간다 */
+  image?: string;
 };
 
 export type Rule = {
@@ -64,6 +66,8 @@ export type Option = {
   verdict: string;
   note: string;
   source: Source;
+  /** 상품 사진 파일 이름 */
+  image?: string;
 };
 
 export type Picks = {

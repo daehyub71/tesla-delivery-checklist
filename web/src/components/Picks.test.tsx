@@ -102,4 +102,9 @@ describe("Picks", () => {
     render(<Picks picks={empty} morning={MORNING} today={TODAY} />);
     expect(screen.getByText("조건에 맞는 상품을 찾지 못했습니다")).toBeInTheDocument();
   });
+
+  it("상품 사진이 있는 상품에만 사진을 붙인다", () => {
+    const { container } = render(<Picks picks={PICKS} morning={MORNING} today={TODAY} />);
+    expect(container.querySelectorAll('li img[src="/item/mat.webp"]')).toHaveLength(2);
+  });
 });

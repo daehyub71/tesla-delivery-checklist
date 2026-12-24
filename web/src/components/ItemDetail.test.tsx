@@ -104,4 +104,13 @@ describe("ItemDetail", () => {
     expect(screen.getByRole("link", { name: "인도 당일 확인하러 가기" })).toHaveAttribute("href", expect.stringMatching(/^\/day\/?$/));
     expect(screen.queryByRole("button", { name: /완료/ })).toBeNull();
   });
+
+  it("그림이 있으면 보여 주고 없으면 자리도 만들지 않는다", () => {
+    const { container, rerender } = render(<ItemDetail item={find("sample-date")} profile={profileSample} />);
+    expect(container.querySelector("img")?.getAttribute("src")).toBe("/item/car.webp");
+    expect(screen.getByText(/이해를 돕는 그림/)).toBeTruthy();
+    rerender(<ItemDetail item={{ ...find("sample-date"), image: undefined }} profile={profileSample} />);
+    expect(container.querySelector("img")).toBeNull();
+    expect(screen.queryByText(/이해를 돕는 그림/)).toBeNull();
+  });
 });

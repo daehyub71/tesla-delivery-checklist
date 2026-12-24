@@ -3,6 +3,7 @@
 import { useRef, useState, type KeyboardEvent } from "react";
 import { useRecords } from "@/lib/records";
 import type { Item, Part } from "@/lib/types";
+import { Picture } from "./Picture";
 
 const PARTS: Part[] = ["외관", "실내", "서류"];
 
@@ -94,6 +95,9 @@ export function Day({ items }: { items: Item[] }) {
               return (
                 <li key={r.item.id} className="py-3">
                   <div className="flex items-center justify-between gap-4">
+                    {part !== "외관" && r.item.image && !open && (
+                      <Picture name={r.item.image} className="h-16 w-24 shrink-0 rounded max-sm:hidden" />
+                    )}
                     <button
                       type="button"
                       aria-expanded={open}
@@ -130,11 +134,14 @@ export function Day({ items }: { items: Item[] }) {
                     </div>
                   </div>
                   {open && (
-                    <ul id={`how-${r.item.id}`} className="mt-2 list-disc space-y-1 pl-5 text-sm">
-                      {r.item.how.map((h) => (
-                        <li key={h}>{h}</li>
-                      ))}
-                    </ul>
+                    <div id={`how-${r.item.id}`} className="mt-2 grid gap-4 sm:grid-cols-[240px_minmax(0,1fr)]">
+                      {r.item.image && <Picture name={r.item.image} eager className="aspect-[3/2] w-full rounded" />}
+                      <ul className="list-disc space-y-1 pl-5 text-sm">
+                        {r.item.how.map((h) => (
+                          <li key={h}>{h}</li>
+                        ))}
+                      </ul>
+                    </div>
                   )}
                 </li>
               );

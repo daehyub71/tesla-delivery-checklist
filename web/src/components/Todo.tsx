@@ -5,6 +5,7 @@ import { Hero } from "@/components/Hero";
 import { baseDates, dueLabel, isDone, stageProgress, visibleItems } from "@/lib/plan";
 import { useRecords, useToday } from "@/lib/records";
 import type { Item, Profile } from "@/lib/types";
+import { Picture } from "./Picture";
 
 /** 할 일 목록. 조건에 맞는 항목만 단계별로 보이고, 체크 버튼으로 완료를 바꾼다. */
 export function Todo({ items, profile }: { items: Item[]; profile: Profile }) {
@@ -83,12 +84,15 @@ export function Todo({ items, profile }: { items: Item[]; profile: Profile }) {
                             )}
                           </span>
                         </button>
-                        <div className="min-w-0 flex-1 py-1.5">
-                          <Link href={`/todo/${item.id}/`} className="block">
+                        <Link href={`/todo/${item.id}/`} className="flex min-w-0 flex-1 items-center gap-4 py-1.5">
+                          <span className="min-w-0 flex-1">
                             <span className={`block font-semibold ${done ? "text-sub" : ""}`}>{item.title}</span>
                             <span className={`block text-sm ${overdue ? "text-bad" : "text-sub"}`}>{meta}</span>
-                          </Link>
-                        </div>
+                          </span>
+                          {item.image && (
+                            <Picture name={item.image} className={`h-16 w-24 shrink-0 rounded ${done ? "opacity-50" : ""}`} />
+                          )}
+                        </Link>
                       </li>
                     );
                   })}
@@ -98,6 +102,23 @@ export function Todo({ items, profile }: { items: Item[]; profile: Profile }) {
                         인도 당일 확인 {inspects.length}개
                         <span aria-hidden className="text-sub">›</span>
                       </Link>
+                      {inspects.some((i) => i.image) && (
+                        <ul className="grid grid-cols-3 gap-x-3 gap-y-4 pb-5 pt-1 sm:grid-cols-4">
+                          {inspects.map((i) => (
+                            <li key={i.id}>
+                              <Link href={`/todo/${i.id}/`} className="block">
+                                {i.image && (
+                                  <Picture
+                                    name={i.image}
+                                    className={`aspect-[3/2] w-full rounded ${isDone(i, records) ? "opacity-50" : ""}`}
+                                  />
+                                )}
+                                <span className="mt-1.5 block text-xs text-sub">{i.title}</span>
+                              </Link>
+                            </li>
+                          ))}
+                        </ul>
+                      )}
                     </li>
                   )}
                 </ul>
