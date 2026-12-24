@@ -5,7 +5,7 @@ const VERSION = "__VERSION__";
 const FILES = __FILES__;
 const PREFIX = "tdc-";
 const CURRENT = PREFIX + VERSION;
-const BATCH = 8;
+const BATCH = 32;
 const NETWORK_ONLY = ["/api/", "/cdn-cgi/"];
 
 function pathOf(href) {
