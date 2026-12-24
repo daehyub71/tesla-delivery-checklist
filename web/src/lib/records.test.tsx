@@ -5,6 +5,7 @@ import type { Entry } from "./entries";
 import {
   applyServer,
   clearAll,
+  onChange,
   exportRecords,
   importRecords,
   unsentEntries,
@@ -339,5 +340,49 @@ describe("useToday", () => {
     const { result } = renderHook(() => useToday());
     expect(result.current).toBe(todayKst());
     expect(result.current).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+  });
+});
+
+describe("setNote 메모", () => {
+  it("다듬어 저장하고 빈 글이면 지운다", () => {
+    const { result } = renderHook(() => useRecords());
+    act(() => result.current.setNote("a", "  흠집 있음  "));
+    expect(result.current.records.notes).toEqual({ a: "흠집 있음" });
+    expect(saved()["note:a"]?.value).toBe("흠집 있음");
+
+    act(() => result.current.setNote("a", "   "));
+    expect(result.current.records.notes).toEqual({});
+    expect(saved()["note:a"]?.value).toBeNull();
+  });
+
+  it("200자까지만 받는다", () => {
+    const { result } = renderHook(() => useRecords());
+    act(() => result.current.setNote("a", "나".repeat(250)));
+    expect(result.current.records.notes.a).toHaveLength(200);
+  });
+
+  it("지금 값과 같으면 아무것도 하지 않는다", () => {
+    const { result } = renderHook(() => useRecords());
+    act(() => result.current.setNote("a", "같음"));
+    const listener = vi.fn();
+    const off = onChange(listener);
+    act(() => result.current.setNote("a", "같음"));
+    act(() => result.current.setNote("b", null));
+    off();
+    expect(listener).not.toHaveBeenCalled();
+  });
+
+  it("정상으로 바꿔도 메모는 남는다", () => {
+    const { result } = renderHook(() => useRecords());
+    act(() => result.current.setNote("a", "메모"));
+    act(() => result.current.mark("a", "이상"));
+    act(() => result.current.mark("a", "정상"));
+    expect(result.current.records.notes.a).toBe("메모");
+  });
+
+  it("옛 형식에는 메모가 없어 빈 것으로 읽는다", () => {
+    window.localStorage.setItem(OLD_KEY, JSON.stringify({ checks: { a: "2026-01-02T00:00:00.000Z" } }));
+    const { result } = renderHook(() => useRecords());
+    expect(result.current.records.notes).toEqual({});
   });
 });

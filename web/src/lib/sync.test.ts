@@ -105,6 +105,16 @@ describe("syncNow 보내기와 상태", () => {
     expect(rec.unsentEntries()).toHaveLength(2);
   });
 
+  it("옛 화면이 모르는 이름의 줄을 받아도 나머지는 반영한다", async () => {
+    const { rec, sy } = await load();
+    const at = Date.now();
+    const rows = [{ key: "later:x", value: "1", at }, { key: "tint", value: "1", at }];
+    fetchMock.mockResolvedValueOnce(reply(200, { entries: rows }));
+    expect(await sy.syncNow()).toBe("synced");
+    expect(rec.exportRecords()).toContain('"tint"');
+    expect(rec.exportRecords()).not.toContain("later:x");
+  });
+
   it("500 줄을 넘으면 나눠서 두 번 보낸다", async () => {
     const { rec, sy } = await load();
     const rows = Array.from({ length: 501 }, (_, i) => ({ key: `check:c${i}`, value: DAY }));

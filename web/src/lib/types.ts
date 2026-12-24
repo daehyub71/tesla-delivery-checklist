@@ -140,6 +140,8 @@ export type Records = {
   /** 「바꾸기」로 고른 업체 id. 없으면 자료의 추천 */
   tintPick?: string;
   answers: Record<string, "그대로" | "바꾸기">; // Change.id -> 답
+  /** 「이상」 항목의 메모. 정상으로 바꾸거나 숨겨도 지우지 않는다. */
+  notes: Record<string, string>; // 항목 id -> 메모
 };
 export const EMPTY_RECORDS: Records = {
   dates: {},
@@ -148,4 +150,5 @@ export const EMPTY_RECORDS: Records = {
   bought: {},
   tintBooked: false,
   answers: {},
+  notes: {},
 };

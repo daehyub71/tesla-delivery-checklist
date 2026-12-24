@@ -39,3 +39,18 @@ it("이전 형식을 옮기면 같은 기록이 나온다", () => {
   const old = { ...EMPTY_RECORDS, dates: { contract: "2026-01-02" }, checks: { a: "2026-01-03T00:00:00.000Z" }, bought: { mat: "" }, tintBooked: true, answers: { c: "그대로" as const } };
   expect(toRecords(fromRecords(old))).toEqual(old);
 });
+
+describe("메모 줄", () => {
+  it("메모는 200자까지 받고 공백뿐이거나 넘치면 받지 않는다", () => {
+    expect(isEntry(e("note:a", "가".repeat(200), 1))).toBe(true);
+    expect(isEntry(e("note:a", "가".repeat(201), 1))).toBe(false);
+    expect(isEntry(e("note:a", "   ", 1))).toBe(false);
+    expect(isEntry(e("note:a", null, 1))).toBe(true);
+  });
+
+  it("메모 줄은 화면 기록으로 바뀌고 이전 형식으로 되돌아간다", () => {
+    const old = { ...EMPTY_RECORDS, notes: { a: "운전석 문 흠집" } };
+    expect(toRecords(fromRecords(old))).toEqual(old);
+    expect(toRecords({})).toEqual(EMPTY_RECORDS);
+  });
+});

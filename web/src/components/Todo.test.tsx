@@ -53,7 +53,7 @@ const items = checklist as unknown as Item[];
 const profileSample = profile as unknown as Profile;
 
 function empty(): Records {
-  return { dates: {}, checks: {}, marks: {}, bought: {}, tintBooked: false, answers: {} };
+  return { dates: {}, checks: {}, marks: {}, bought: {}, tintBooked: false, answers: {}, notes: {} };
 }
 
 beforeEach(() => {

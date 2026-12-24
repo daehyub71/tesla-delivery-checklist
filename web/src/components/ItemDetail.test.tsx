@@ -59,7 +59,7 @@ function find(id: string): Item {
 }
 
 function empty(): Records {
-  return { dates: {}, checks: {}, marks: {}, bought: {}, tintBooked: false, answers: {} };
+  return { dates: {}, checks: {}, marks: {}, bought: {}, tintBooked: false, answers: {}, notes: {} };
 }
 
 beforeEach(() => {

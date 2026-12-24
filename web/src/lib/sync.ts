@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState, useSyncExternalStore } from "react";
-import { MAX_ENTRIES, isEntry, type Entry } from "./entries";
+import { MAX_ENTRIES, type Entry } from "./entries";
 import { applyServer, onChange, onLocalChange, setServerTime, unsentEntries } from "./records";
 import type { Morning } from "./types";
 
@@ -59,6 +59,16 @@ function isObject(x: unknown): x is Record<string, unknown> {
   return typeof x === "object" && x !== null && !Array.isArray(x);
 }
 
+/** 기록 줄의 모양만 본다. 이름과 값의 규칙은 applyServer 가 본다. */
+function isRow(x: unknown): x is Entry {
+  return (
+    isObject(x) &&
+    typeof x.key === "string" &&
+    (x.value === null || typeof x.value === "string") &&
+    Number.isSafeInteger(x.at)
+  );
+}
+
 /** 서버 응답 한 번을 보낸다. 결과 상태를 돌려주고, 맞으면 기록을 합친다. */
 async function sendChunk(chunk: Entry[]): Promise<SyncState | "synced"> {
   const controller = new AbortController();
@@ -86,8 +96,9 @@ async function sendChunk(chunk: Entry[]): Promise<SyncState | "synced"> {
     if (res.status !== 200) return "error";
     const body: unknown = await res.json();
     const entries = isObject(body) && Array.isArray(body.entries) ? body.entries : null;
-    if (!entries || !entries.every(isEntry)) return "error";
+    if (!entries || !entries.every(isRow)) return "error";
     if (isObject(body) && Number.isSafeInteger(body.now)) setServerTime(body.now as number);
+    // 저장해 둔 옛 화면은 새로 생긴 이름을 모를 수 있다. 모르는 줄은 건너뛴다(applyServer 가 거른다)
     applyServer(entries, chunk);
     return "synced";
   } catch {

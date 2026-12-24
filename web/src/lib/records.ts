@@ -1,7 +1,7 @@
 "use client";
 
 import { useSyncExternalStore } from "react";
-import { CLEARED, fromRecords, isEntry, merge, toRecords, type Entries, type Entry } from "./entries";
+import { CLEARED, NOTE_MAX, fromRecords, isEntry, merge, toRecords, type Entries, type Entry } from "./entries";
 import { isDone, isPickTask, todayKst } from "./plan";
 import { EMPTY_RECORDS, type DateKey, type Item, type Mark, type Records } from "./types";
 
@@ -235,6 +235,14 @@ function answer(changeId: string, a: "그대로" | "바꾸기"): void {
   update((cur) => put(cur, `answer:${changeId}`, a));
 }
 
+/** 메모를 바꾼다. 다듬어서 빈 글이면 지우고, 200자까지만 받는다. 지금 값과 같으면 아무것도 하지 않는다. */
+function setNote(id: string, text: string | null): void {
+  const trimmed = (text ?? "").trim().slice(0, NOTE_MAX);
+  const value = trimmed === "" ? null : trimmed;
+  if ((getSnapshot().notes[id] ?? null) === value) return;
+  update((cur) => put(cur, `note:${id}`, value));
+}
+
 /** 이 기기가 아직 서버에 보내지 않은 줄. */
 export function unsentEntries(): Entry[] {
   const s = loadStore();
@@ -314,7 +322,18 @@ function parseRecords(raw: string | null): Records {
     bought: pickStrings(data.bought),
     tintBooked: data.tintBooked === true,
     answers: pickOneOf(data.answers, ANSWERS),
+    notes: pickNotes(data.notes),
   };
+}
+
+/** 메모 칸. 옛 형식에는 없으니 빈 것으로 두고, 맞지 않는 글은 버린다. */
+function pickNotes(v: unknown): Record<string, string> {
+  const out: Record<string, string> = {};
+  for (const [k, x] of Object.entries(pickStrings(v))) {
+    const t = x.trim();
+    if (t !== "" && t.length <= NOTE_MAX) out[k] = t;
+  }
+  return out;
 }
 
 function pickStrings(v: unknown): Record<string, string> {
@@ -350,10 +369,11 @@ export function useRecords(): {
   setTintBooked: (b: boolean) => void;
   setTintPick: (id: string | null) => void;
   answer: (changeId: string, a: "그대로" | "바꾸기") => void;
+  setNote: (id: string, text: string | null) => void;
 } {
   const records = useSyncExternalStore(subscribe, getSnapshot, getServerSnapshot);
   const ready = useSyncExternalStore(subscribe, alwaysReady, notReady);
-  return { records, ready, toggle, mark, setDate, setBought, setTintBooked, setTintPick, answer };
+  return { records, ready, toggle, mark, setDate, setBought, setTintBooked, setTintPick, answer, setNote };
 }
 
 /** 화면을 연 뒤의 한국 날짜. 서버와 첫 그림에서는 "". */

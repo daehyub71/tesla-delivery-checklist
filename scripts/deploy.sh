@@ -25,7 +25,7 @@ done
 # 로그인하지 않은 요청이 모두 Cloudflare 로그인 화면으로 넘어가는지 본다.
 check_locked() {
   local path result
-  for path in / /index.html /day/ /_next/ /img/ /api/records /api/morning; do
+  for path in / /index.html /day/ /_next/ /img/ /sw.js /api/records /api/morning; do
     result=$(curl -s -o /dev/null -m 20 -A "tdc-deploy" -w '%{http_code} %{redirect_url}' "$URL$path")
     case "$result" in
       "302 https://$TEAM.cloudflareaccess.com/"*) ;;

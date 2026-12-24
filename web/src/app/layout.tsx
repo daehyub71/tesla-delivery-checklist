@@ -19,7 +19,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
       <body className="font-sans antialiased">
         <Nav />
         <SyncBar />
-        <main className="mx-auto max-w-[1280px] pb-24 md:pb-16">{children}</main>
+        <main className="mx-auto max-w-[1280px] pb-36 md:pb-16">{children}</main>
       </body>
     </html>
   );

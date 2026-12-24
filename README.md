@@ -20,13 +20,14 @@ cd web && npm install && npm run dev   # sample data, http://localhost:3000
 
 The official steps are easy to find. Choosing a tinting shop or a set of floor mats is not: reviews are scattered and many of them are ads. This project reads them every morning and gives one recommendation, plus whatever changed.
 
-## Features (offline delivery day is still to come)
+## Features
 
 - Tasks in eight stages, with due dates calculated from the order and delivery dates
 - One recommended tinting shop, with one backup. A shop not on the list is reported once three or more owners recommend it
 - A shopping list, and news about changes to EV subsidies and taxes
 - A short list of items to choose from, with the lowest price marked
 - An email at 07:00, only on days when something changed or a task is due
+- Delivery-day checks that work without a connection, with notes on anything that looks wrong
 - A 07:30 check that retries a failed run and emails you the same day if it is still broken
 - Records saved in the browser first, then synced between devices through a login-only Cloudflare Worker (the later press wins)
 - A delivery-day inspection that works offline

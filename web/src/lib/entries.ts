@@ -8,6 +8,8 @@ export type Entries = Record<string, Entry>;
 /** 전부 지운 시각을 담는 줄. 이 시각까지의 다른 기록은 모두 무효다. */
 export const CLEARED = "cleared";
 export const MAX_ENTRIES = 500;
+/** 메모 글의 최대 길이(글자 수, 다듬은 뒤 기준) */
+export const NOTE_MAX = 200;
 
 const DATE = /^\d{4}-\d{2}-\d{2}$/;
 /** 2월 30일처럼 달력에 없는 날은 받지 않는다. */
@@ -22,6 +24,7 @@ const RULES: [RegExp, (v: string) => boolean][] = [
   [new RegExp(`^check:${ID}$`), (v) => v.length <= 40 && !Number.isNaN(Date.parse(v))],
   [new RegExp(`^mark:${ID}$`), (v) => v === "이상" || v === "정상"],
   [new RegExp(`^bought:${ID}$`), (v) => v.length <= 100],
+  [new RegExp(`^note:${ID}$`), (v) => v.trim() !== "" && v.trim().length <= NOTE_MAX],
   [/^answer:.{1,300}$/, (v) => v === "그대로" || v === "바꾸기"],
   [/^tint$/, (v) => v === "1"],
   [/^tintPick$/, (v) => new RegExp(`^${ID}$`).test(v)],
@@ -50,7 +53,7 @@ export function merge(current: Entries, incoming: Iterable<Entry>): Entries {
 
 /** 화면이 쓰는 모양으로 바꾼다. */
 export function toRecords(entries: Entries): Records {
-  const r: Records = { ...EMPTY_RECORDS, dates: {}, checks: {}, marks: {}, bought: {}, answers: {} };
+  const r: Records = { ...EMPTY_RECORDS, dates: {}, checks: {}, marks: {}, bought: {}, answers: {}, notes: {} };
   for (const { key, value } of Object.values(entries)) {
     if (value === null) continue;
     const cut = key.indexOf(":");
@@ -61,6 +64,7 @@ export function toRecords(entries: Entries): Records {
     else if (kind === "mark") r.marks[id] = value as Mark;
     else if (kind === "bought") r.bought[id] = value;
     else if (kind === "answer") r.answers[id] = value as "그대로" | "바꾸기";
+    else if (kind === "note") r.notes[id] = value;
     else if (kind === "tint") r.tintBooked = true;
     else if (kind === "tintPick") r.tintPick = value;
   }
@@ -78,6 +82,7 @@ export function fromRecords(r: Records): Entries {
   add("mark", r.marks);
   add("bought", r.bought);
   add("answer", r.answers);
+  add("note", r.notes);
   if (r.tintBooked) rows.push({ key: "tint", value: "1", at: 1 });
   return merge({}, rows.filter(isEntry));
 }

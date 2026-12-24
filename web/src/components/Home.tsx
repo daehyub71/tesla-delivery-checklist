@@ -3,6 +3,7 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { Hero } from "@/components/Hero";
+import { OfflineReady } from "@/components/OfflineReady";
 import { morningStatus, openChanges } from "@/lib/picks";
 import { baseDates, currentStage, daysBetween, nextItem, visibleItems } from "@/lib/plan";
 import { useRecords, useToday } from "@/lib/records";
@@ -138,6 +139,7 @@ export function Home({ items, profile, morning: builtMorning }: { items: Item[];
         >
           {hasExpected ? "내 날짜" : "예상 인도일 입력"}
         </Link>
+        <OfflineReady className="mt-3" />
       </Hero>
 
       <section className="grid gap-4 px-6 pb-12 pt-4 md:pt-0 md:grid-cols-3 md:px-10">

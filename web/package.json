@@ -6,13 +6,13 @@
     "prepare-data": "tsx scripts/prepare.ts",
     "dev": "npm run prepare-data && next dev",
     "dev:mine": "TDC_DATA=mine npm run prepare-data && next dev",
-    "build": "npm run prepare-data && next build",
-    "build:mine": "TDC_DATA=mine npm run prepare-data && next build",
+    "build": "npm run prepare-data && next build && tsx scripts/offline.ts",
+    "build:mine": "TDC_DATA=mine npm run prepare-data && next build && tsx scripts/offline.ts",
     "local": "npm run build:mine && wrangler d1 execute DB --local --file worker/schema.sql && wrangler dev --ip 127.0.0.1 --port 8792 --var LOCAL:1",
     "lint": "eslint",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
-    "verify": "npm run prepare-data && npm run lint && npm run typecheck && npm test && next build"
+    "verify": "npm run prepare-data && npm run lint && npm run typecheck && npm test && next build && tsx scripts/offline.ts"
   },
   "dependencies": {
     "next": "16.4.6",
