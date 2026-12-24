@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 400" font-family="Noto Sans KR, Apple SD Gothic Neo, sans-serif"><rect width="960" height="400" fill="#fff"/>
+<text x="30" y="44" font-size="18" font-weight="600" fill="#1C1F25">이미 본 후기 26편, 가격</text>
+<text x="930" y="44" font-size="16" text-anchor="end" fill="#555962">맞음 7, 놓침 1, 틀림 0</text>
+<rect x="30.0" y="56" width="784.5" height="28" fill="#3F62B8"/>
+<rect x="817.5" y="56" width="109.5" height="28" fill="#B9BDC6"/>
+<text x="30" y="134" font-size="18" font-weight="600" fill="#1C1F25">처음 보는 후기 36편, 가격</text>
+<text x="930" y="134" font-size="16" text-anchor="end" fill="#555962">맞음 3, 놓침 3, 틀림 0</text>
+<rect x="30.0" y="146" width="447.0" height="28" fill="#3F62B8"/>
+<rect x="480.0" y="146" width="447.0" height="28" fill="#B9BDC6"/>
+<text x="30" y="224" font-size="18" font-weight="600" fill="#1C1F25">처음 보는 후기 36편, 시간</text>
+<text x="930" y="224" font-size="16" text-anchor="end" fill="#555962">맞음 2, 놓침 1, 틀림 0</text>
+<rect x="30.0" y="236" width="597.0" height="28" fill="#3F62B8"/>
+<rect x="630.0" y="236" width="297.0" height="28" fill="#B9BDC6"/>
+<text x="30" y="314" font-size="18" font-weight="600" fill="#1C1F25">매트 상품 62개</text>
+<text x="930" y="314" font-size="16" text-anchor="end" fill="#555962">맞음 5, 모름 22, 아님 35</text>
+<rect x="30.0" y="326" width="69.6" height="28" fill="#3F62B8"/>
+<rect x="102.6" y="326" width="316.4" height="28" fill="#B9BDC6"/>
+<rect x="421.9" y="326" width="505.1" height="28" fill="#555962"/>
+</svg>

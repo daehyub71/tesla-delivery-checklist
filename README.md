@@ -48,4 +48,4 @@ venv/bin/pytest
 
 ## Documents (Korean)
 
-[SPEC](docs/SPEC.md) · [PLAN](docs/PLAN.md) · [DESIGN](docs/DESIGN.md) · [TASKS](docs/TASKS.md)
+[SPEC](docs/SPEC.md) · [PLAN](docs/PLAN.md) · [DESIGN](docs/DESIGN.md) · [TASKS](docs/TASKS.md) · [MEASURE](docs/MEASURE.md)
