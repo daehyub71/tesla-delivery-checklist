@@ -10,8 +10,9 @@ import pytest
 from morning import mark, run
 from morning.collect import CollectError
 from morning.prices import PriceError
+from morning.site import SiteError
 from morning.store import load_state
-from morning.types import Offer, Post
+from morning.types import Offer, Post, State
 
 FULL = "모델Y 주니퍼 바닥매트 트렁크 프렁크 풀세트"
 CONFIG = {
@@ -45,6 +46,10 @@ class World:
         self.mail_ok = True
         self.calls: list[str] = []
         self.naver: list[Offer] | None = None
+        self.records: dict[str, str | None] | None = {}  # None 이면 읽기 실패
+        self.record_calls = 0
+        self.puts: list[dict[str, Any]] = []
+        self.put_error: SiteError | None = None
 
     def fetch_naver(self, *args: Any, **kwargs: Any) -> list[Offer]:
         self.calls.append("네이버")
@@ -64,6 +69,17 @@ class World:
             raise PriceError("x")
         return self.offers
 
+    def read_records(self, *args: Any, **kwargs: Any) -> dict[str, str | None]:
+        self.record_calls += 1
+        if self.records is None:
+            raise SiteError("x")
+        return dict(self.records)
+
+    def put_morning(self, site: Any, payload: dict[str, Any]) -> None:
+        if self.put_error is not None:
+            raise self.put_error
+        self.puts.append(payload)
+
     def send(self, subject: str, body: str, env: Any) -> bool:
         if self.mail_ok:
             self.mails.append((subject, body))
@@ -78,6 +94,9 @@ def world(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> World:
     monkeypatch.setattr(run, "collect", w.collect)
     monkeypatch.setattr(run, "fetch_offers", w.fetch)
     monkeypatch.setattr(run, "send", w.send)
+    monkeypatch.setattr(run, "read_records", w.read_records)
+    monkeypatch.setattr(run, "put_morning", w.put_morning)
+    monkeypatch.setenv("TDC_DATA_DIR", str(tmp_path / "data"))
     return w
 
 
@@ -389,3 +408,215 @@ def test_run_counts_one_missing_registered_offer_as_failure(
     assert _day(2) == 1
     assert _latest(tmp_path)["prices"] == {"mat": {"naver:1111": 80_000}}
     assert "가격" not in _latest(tmp_path)["lastOk"]
+
+
+# ---- 사이트 기록 · 기한 메일 · 올리기 (사이트는 가짜로 바꾼다) ----
+
+SITE = {
+    "url": "https://site.example.test",
+    "clientId": "fake-id.access",
+    "clientSecret": "fake-secret",
+}
+DUE_ITEM = {
+    "id": "mat2",
+    "title": "매트 주문하기",
+    "stage": "계약 직후",
+    "importance": "필수",
+    "due": {"base": "contract", "days": 9},
+}
+
+
+def _connect(tmp_path: Path) -> None:
+    (tmp_path / "site.json").write_text(json.dumps(SITE), encoding="utf-8")
+
+
+def _data(tmp_path: Path, items: list[dict[str, Any]]) -> None:
+    folder = tmp_path / "data"
+    folder.mkdir(exist_ok=True)
+    (folder / "checklist.json").write_text(json.dumps(items, ensure_ascii=False), encoding="utf-8")
+    profile = {
+        "contract": "2027-01-01",
+        "trim": "RWD",
+        "tradeIn": "no",
+        "charging": ["home"],
+        "subsidy": "no",
+    }
+    (folder / "profile.json").write_text(json.dumps(profile), encoding="utf-8")
+
+
+def _state(tmp_path: Path) -> State:
+    return load_state(tmp_path / "state.json")
+
+
+def test_run_without_site_never_reads_records(world: World) -> None:
+    assert _day(2) == 0
+    assert world.record_calls == 0 and world.puts == []
+
+
+def test_run_booked_tint_skips_reviews(world: World, tmp_path: Path) -> None:
+    _connect(tmp_path)
+    world.records = {"tint": "1"}
+    assert _day(2) == 0
+    assert "후기" not in world.calls and "틴팅" in _state(tmp_path).done
+
+
+def test_run_unbooked_tint_collects_reviews_again(world: World, tmp_path: Path) -> None:
+    _connect(tmp_path)
+    world.records = {"tint": "1"}
+    _day(2)
+    world.records = {"tint": None}
+    _day(3)
+    assert "후기" in world.calls and "틴팅" not in _state(tmp_path).done
+
+
+def test_run_hand_mark_survives_when_record_absent(world: World, tmp_path: Path) -> None:
+    _connect(tmp_path)
+    _day(2)
+    mark.main(["틴팅", "완료"])
+    world.records = {}
+    _day(3)
+    assert "틴팅" in _state(tmp_path).done
+
+
+def test_run_clear_all_reopens_everything(world: World, tmp_path: Path) -> None:
+    _connect(tmp_path)
+    world.records = {"tint": "1", "bought:mat": "x"}
+    _day(2)
+    world.records = {"cleared": "1"}
+    _day(3)
+    assert _state(tmp_path).done == {}
+    assert "후기" in world.calls and "가격" in world.calls
+
+
+def test_run_clear_all_keeps_hand_mark(world: World, tmp_path: Path) -> None:
+    _connect(tmp_path)
+    world.records = {"cleared": "1"}
+    _day(2)
+    mark.main(["틴팅", "완료"])
+    _day(3)
+    _day(4)
+    assert "틴팅" in _state(tmp_path).done
+
+
+def test_run_bought_item_is_not_priced(world: World, tmp_path: Path) -> None:
+    _connect(tmp_path)
+    world.records = {"bought:mat": ""}
+    _day(2)
+    assert "가격" not in world.calls and "mat" in _state(tmp_path).done
+
+
+def test_run_tint_pick_changes_mail_recommendation(world: World, tmp_path: Path) -> None:
+    _connect(tmp_path)
+    _day(2)
+    world.offers = [_offer(80_000)]
+    world.records = {"tintPick": "b"}
+    _day(3)
+    subject, body = world.mails[0]
+    assert "지금 추천 한 곳\n다라 틴팅" in body
+    assert "tintPick" not in (tmp_path / "config.json").read_text(encoding="utf-8")
+
+
+def test_run_record_failure_two_days_mails_once_with_particle(world: World, tmp_path: Path) -> None:
+    _connect(tmp_path)
+    world.records = None
+    assert _day(2) == 1 and world.mails == []
+    assert _day(3) == 1
+    assert len(world.mails) == 1 and "기록을 이틀째 읽지 못했습니다" in world.mails[0][1]
+
+
+def test_run_failed_day_sends_no_due_mail(world: World, tmp_path: Path) -> None:
+    _data(tmp_path, [DUE_ITEM])
+    _connect(tmp_path)
+    world.records = None
+    assert _day(7) == 1
+    assert world.mails == []
+
+
+def test_run_due_mail_three_days_before_then_same_day_once(world: World, tmp_path: Path) -> None:
+    _data(tmp_path, [DUE_ITEM])
+    _connect(tmp_path)
+    assert _day(7) == 0
+    assert len(world.mails) == 1
+    assert world.mails[0][0] == "매트 주문하기: 3일 남음"
+    _day(7)
+    _day(8)
+    assert len(world.mails) == 1
+    _day(10)
+    assert len(world.mails) == 2 and world.mails[1][0] == "매트 주문하기: 오늘까지"
+    _day(10)
+    assert len(world.mails) == 2
+
+
+def test_run_due_after_machine_off_mails_once(world: World, tmp_path: Path) -> None:
+    _data(tmp_path, [DUE_ITEM])
+    _connect(tmp_path)
+    _day(2)
+    assert world.mails == []
+    _day(9)
+    assert len(world.mails) == 1 and world.mails[0][0] == "매트 주문하기: 1일 남음"
+
+
+def test_run_due_mail_failure_retries_next_time(world: World, tmp_path: Path) -> None:
+    _data(tmp_path, [DUE_ITEM])
+    _connect(tmp_path)
+    world.mail_ok = False
+    assert _day(7) == 1
+    world.mail_ok = True
+    assert _day(7) == 0
+    assert len(world.mails) == 1
+
+
+def test_run_due_skipped_after_delivery_for_earlier_stage(world: World, tmp_path: Path) -> None:
+    _data(tmp_path, [DUE_ITEM])
+    _connect(tmp_path)
+    world.records = {"date:delivered": "2027-01-07"}
+    assert _day(7) == 0
+    assert world.mails == []
+
+
+def test_run_changed_due_date_alerts_again(world: World, tmp_path: Path) -> None:
+    _data(tmp_path, [DUE_ITEM])
+    _connect(tmp_path)
+    _day(7)
+    world.records = {"date:contract": "2027-01-02"}
+    _day(8)
+    assert len(world.mails) == 2 and world.mails[1][0] == "매트 주문하기: 3일 남음"
+
+
+def test_run_puts_latest_to_site_without_record_in_last_ok(world: World, tmp_path: Path) -> None:
+    _connect(tmp_path)
+    _day(2)
+    world.offers = [_offer(80_000)]
+    _day(3)
+    (payload,) = world.puts[-1:]
+    assert payload["active"] == ["후기", "가격"]
+    assert "기록" not in payload["lastOk"]
+    assert _state(tmp_path).last_ok["기록"] == "2027-01-03"
+
+
+def test_run_dry_run_does_not_put(world: World, tmp_path: Path) -> None:
+    _connect(tmp_path)
+    _day(2, "--dry-run")
+    assert world.puts == []
+
+
+def test_run_put_conflict_409_is_not_a_failure(world: World, tmp_path: Path) -> None:
+    _connect(tmp_path)
+    world.put_error = SiteError("409", status=409)
+    assert _day(2) == 0
+    assert "기록" not in _state(tmp_path).failed_days
+
+
+def test_run_put_failure_is_record_failure_and_saved(world: World, tmp_path: Path) -> None:
+    _connect(tmp_path)
+    world.put_error = SiteError("500", status=500)
+    assert _day(2) == 1
+    assert _state(tmp_path).failed_days["기록"] == ["2027-01-02"]
+
+
+def test_run_broken_site_file_is_record_failure(world: World, tmp_path: Path) -> None:
+    (tmp_path / "site.json").write_text("{깨짐", encoding="utf-8")
+    assert _day(2) == 1
+    assert _day(3) == 1
+    assert len(world.mails) == 1 and "기록을 이틀째" in world.mails[0][1]
+    assert world.record_calls == 0

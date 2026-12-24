@@ -1,0 +1,23 @@
+{
+  "name": "tesla-delivery-checklist",
+  "main": "worker/index.ts",
+  "compatibility_date": "2026-12-01",
+  // 정적 화면(out/)과 API 를 한 Worker 가 낸다. 자산 요청도 Worker 를 먼저 거친다.
+  // ACCESS_TEAM · ACCESS_AUD · ACCESS_EMAIL · ACCESS_MAC_ID 는 여기 적지 않는다. `wrangler secret put` 으로 넣는 비밀이다.
+  "assets": {
+    "directory": "./out",
+    "binding": "ASSETS",
+    "not_found_handling": "404-page",
+    "run_worker_first": true,
+  },
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "tesla-delivery-checklist",
+      // 자리표시. M6 에서 실제 데이터베이스를 만든 뒤 채운다.
+      "database_id": "00000000-0000-0000-0000-000000000000",
+    },
+  ],
+  "workers_dev": true,
+  "preview_urls": false,
+}

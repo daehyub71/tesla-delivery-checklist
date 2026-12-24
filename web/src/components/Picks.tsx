@@ -4,6 +4,7 @@ import { useState } from "react";
 import { Hero } from "@/components/Hero";
 import { man, morningStatus, openChanges, pricedOptions, won } from "@/lib/picks";
 import { useRecords, useToday } from "@/lib/records";
+import { useMorning } from "@/lib/sync";
 import type { Morning, Picks as PicksData } from "@/lib/types";
 import { Picture } from "./Picture";
 
@@ -11,10 +12,19 @@ const SOFT_BUTTON =
   "inline-flex min-h-11 items-center justify-center rounded bg-soft px-4 text-sm font-semibold";
 
 /** 추천 화면. 틴팅 업체 한 곳과 물건별 상품 목록을 보여 준다. */
-export function Picks({ picks, morning, today: todayProp }: { picks: PicksData; morning: Morning; today?: string }) {
+export function Picks({
+  picks,
+  morning: builtMorning,
+  today: todayProp,
+}: {
+  picks: PicksData;
+  morning: Morning;
+  today?: string;
+}) {
+  const morning = useMorning(builtMorning);
   const hookToday = useToday();
   const today = todayProp ?? hookToday;
-  const { records, setTintBooked, setBought, answer } = useRecords();
+  const { records, setTintBooked, setTintPick, setBought, answer } = useRecords();
   const [notice, setNotice] = useState<string | null>(null);
 
   const open = openChanges(morning, records);
@@ -22,6 +32,11 @@ export function Picks({ picks, morning, today: todayProp }: { picks: PicksData; 
   const changes = open.filter((c) => c.kind !== "새 후보");
   const found = open.filter((c) => c.kind === "새 후보");
   const { tint } = picks;
+  // 「바꾸기」로 백업 업체를 고른 상태면 백업의 자료만 보인다
+  const backupShown = records.tintPick !== undefined && records.tintPick === tint.backup.id;
+  const shown = backupShown
+    ? { name: tint.backup.name, priceWon: tint.backup.priceWon, desc: tint.backup.note }
+    : { name: tint.name, priceWon: tint.priceWon, desc: tint.reasons[0] };
 
   return (
     <>
@@ -32,19 +47,28 @@ export function Picks({ picks, morning, today: todayProp }: { picks: PicksData; 
               <p className="text-sm text-sub">{`${c.kind} · ${c.day}`}</p>
               <p className="mt-1 font-medium">{c.text}</p>
               <div className="mt-3 flex gap-2">
-                <button type="button" className={SOFT_BUTTON} onClick={() => answer(c.id, "그대로")}>
-                  그대로 두기
-                </button>
-                <button
-                  type="button"
-                  className={SOFT_BUTTON}
-                  onClick={() => {
-                    answer(c.id, "바꾸기");
-                    setNotice("바꾸기로 표시했습니다. 추천 자료는 다음에 함께 고칩니다");
-                  }}
-                >
-                  바꾸기
-                </button>
+                {c.kind === "추천 바꾸기" ? (
+                  <>
+                    <button type="button" className={SOFT_BUTTON} onClick={() => answer(c.id, "그대로")}>
+                      그대로 두기
+                    </button>
+                    <button
+                      type="button"
+                      className={SOFT_BUTTON}
+                      onClick={() => {
+                        answer(c.id, "바꾸기");
+                        setTintPick(backupShown ? tint.id : tint.backup.id);
+                        setNotice("추천을 바꿨습니다");
+                      }}
+                    >
+                      바꾸기
+                    </button>
+                  </>
+                ) : (
+                  <button type="button" className={SOFT_BUTTON} onClick={() => answer(c.id, "그대로")}>
+                    확인했어요
+                  </button>
+                )}
               </div>
             </div>
           ))}
@@ -65,13 +89,17 @@ export function Picks({ picks, morning, today: todayProp }: { picks: PicksData; 
         lead={today ? status.text : undefined}
       >
         <div id="tint" className="mt-7">
-          <h2 className="text-2xl font-semibold md:text-[28px]">{tint.name}</h2>
-          <p className="mt-1 text-sub">{tint.reasons[0]}</p>
+          <h2 className="text-2xl font-semibold md:text-[28px]">{shown.name}</h2>
+          <p className="mt-1 text-sub">{shown.desc}</p>
 
           <dl className="mt-6 flex flex-wrap gap-x-10 gap-y-4">
-            <Figure label="틴팅 후기 가격" value={man(tint.priceWon)} />
-            <Figure label="걸리는 시간" value={tint.time} />
-            <Figure label={tint.area} value={tint.distance} />
+            <Figure label="틴팅 후기 가격" value={man(shown.priceWon)} />
+            {!backupShown && (
+              <>
+                <Figure label="걸리는 시간" value={tint.time} />
+                <Figure label={tint.area} value={tint.distance} />
+              </>
+            )}
           </dl>
 
           <div className="mt-6 flex flex-wrap items-center gap-3">
@@ -92,43 +120,50 @@ export function Picks({ picks, morning, today: todayProp }: { picks: PicksData; 
               </button>
             )}
           </div>
-          <p className="mt-4 text-sm">{`예약이 찼으면 ${tint.backup.name}`}</p>
+          <p className="mt-4 text-sm">{`예약이 찼으면 ${backupShown ? tint.name : tint.backup.name}`}</p>
+          {backupShown && (
+            <button type="button" className={`${SOFT_BUTTON} mt-3`} onClick={() => setTintPick(null)}>
+              원래 추천으로 되돌리기
+            </button>
+          )}
 
-          <details className="mt-4 max-w-md rounded bg-card px-5 py-1 open:pb-5">
-            <summary className="flex min-h-11 cursor-pointer items-center font-semibold">
-              고른 이유와 물어볼 말
-            </summary>
-            <h3 className="mt-4 font-semibold">고른 이유</h3>
-            <ul className="mt-2 list-disc space-y-1 pl-5 text-sm">
-              {tint.reasons.map((r) => (
-                <li key={r}>{r}</li>
-              ))}
-            </ul>
-            <h3 className="mt-4 font-semibold">주의점</h3>
-            <p className="mt-2 text-sm">{tint.caution}</p>
-            <h3 className="mt-4 font-semibold">전화할 때 말</h3>
-            <p className="mt-2 text-sm">{tint.ask}</p>
-            <CopyButton text={tint.ask} />
-            <h3 className="mt-4 font-semibold">대안</h3>
-            <p className="mt-2 text-sm">{`${tint.backup.name} · ${man(tint.backup.priceWon)}`}</p>
-            <p className="mt-1 text-sm text-sub">{tint.backup.note}</p>
-            <h3 className="mt-4 font-semibold">근거</h3>
-            <ul className="mt-2 space-y-1 text-sm">
-              {tint.sources.map((s) => (
-                <li key={s.url}>
-                  <a
-                    href={s.url}
-                    target="_blank"
-                    rel="noreferrer"
-                    className="inline-flex min-h-11 items-center underline underline-offset-4"
-                  >
-                    {s.name}
-                  </a>
-                  <span className="ml-2 text-xs text-sub">{`${s.checkedAt} 확인`}</span>
-                </li>
-              ))}
-            </ul>
-          </details>
+          {!backupShown && (
+            <details className="mt-4 max-w-md rounded bg-card px-5 py-1 open:pb-5">
+              <summary className="flex min-h-11 cursor-pointer items-center font-semibold">
+                고른 이유와 물어볼 말
+              </summary>
+              <h3 className="mt-4 font-semibold">고른 이유</h3>
+              <ul className="mt-2 list-disc space-y-1 pl-5 text-sm">
+                {tint.reasons.map((r) => (
+                  <li key={r}>{r}</li>
+                ))}
+              </ul>
+              <h3 className="mt-4 font-semibold">주의점</h3>
+              <p className="mt-2 text-sm">{tint.caution}</p>
+              <h3 className="mt-4 font-semibold">전화할 때 말</h3>
+              <p className="mt-2 text-sm">{tint.ask}</p>
+              <CopyButton text={tint.ask} />
+              <h3 className="mt-4 font-semibold">대안</h3>
+              <p className="mt-2 text-sm">{`${tint.backup.name} · ${man(tint.backup.priceWon)}`}</p>
+              <p className="mt-1 text-sm text-sub">{tint.backup.note}</p>
+              <h3 className="mt-4 font-semibold">근거</h3>
+              <ul className="mt-2 space-y-1 text-sm">
+                {tint.sources.map((s) => (
+                  <li key={s.url}>
+                    <a
+                      href={s.url}
+                      target="_blank"
+                      rel="noreferrer"
+                      className="inline-flex min-h-11 items-center underline underline-offset-4"
+                    >
+                      {s.name}
+                    </a>
+                    <span className="ml-2 text-xs text-sub">{`${s.checkedAt} 확인`}</span>
+                  </li>
+                ))}
+              </ul>
+            </details>
+            )}
         </div>
       </Hero>
 

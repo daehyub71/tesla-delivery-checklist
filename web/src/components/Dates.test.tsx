@@ -9,11 +9,23 @@ const store = vi.hoisted(() => ({
   records: {} as Records,
   today: "2026-01-10",
 }));
+const sync = vi.hoisted(() => ({ state: "local" as string, unsent: 0 }));
+const recordFns = vi.hoisted(() => ({
+  clearAll: vi.fn(),
+  importRecords: vi.fn(),
+}));
+
+vi.mock("@/lib/sync", () => ({
+  useSync: () => ({ state: sync.state, unsent: sync.unsent }),
+}));
 
 vi.mock("@/lib/records", async () => {
   const React = await import("react");
   return {
     useToday: () => store.today,
+    exportRecords: () => "{}",
+    clearAll: recordFns.clearAll,
+    importRecords: recordFns.importRecords,
     useRecords: () => {
       const [records, setRecords] = React.useState<Records>(store.records);
       const update = (fn: (r: Records) => Records) =>
@@ -36,6 +48,7 @@ vi.mock("@/lib/records", async () => {
           }),
         setBought: () => {},
         setTintBooked: () => {},
+        setTintPick: () => {},
         answer: () => {},
       };
     },
@@ -51,6 +64,10 @@ function empty(): Records {
 beforeEach(() => {
   store.records = empty();
   store.today = "2026-01-10";
+  sync.state = "local";
+  sync.unsent = 0;
+  recordFns.clearAll.mockReset();
+  recordFns.importRecords.mockReset();
 });
 
 afterEach(() => {
@@ -76,5 +93,48 @@ describe("Dates", () => {
     expect(screen.getByLabelText("예상 인도일")).toHaveValue("2026-02-01");
     fireEvent.click(screen.getByRole("button", { name: "예상 인도일 지우기" }));
     expect(screen.getByLabelText("예상 인도일")).toHaveValue("");
+  });
+
+  it("기록 관리 한 줄은 동기화 상태에 따라 바뀐다", () => {
+    const { unmount } = render(<Dates profile={profileSample} />);
+    expect(screen.getByText("이 브라우저에만 저장합니다")).toBeInTheDocument();
+    unmount();
+    sync.state = "synced";
+    render(<Dates profile={profileSample} />);
+    expect(screen.getByText("모든 기기에 저장했습니다")).toBeInTheDocument();
+  });
+
+  it("아직 못 올린 기록 수를 보인다", () => {
+    sync.state = "offline";
+    sync.unsent = 3;
+    render(<Dates profile={profileSample} />);
+    expect(screen.getByText("아직 올리지 못한 기록 3개")).toBeInTheDocument();
+  });
+
+  it("전부 지우기는 한 번 더 물어본 뒤에만 지운다", () => {
+    render(<Dates profile={profileSample} />);
+    fireEvent.click(screen.getByRole("button", { name: "전부 지우기" }));
+    expect(screen.getByText("모든 기기의 기록을 지웁니다. 되돌릴 수 없습니다")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "취소" }));
+    expect(recordFns.clearAll).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole("button", { name: "전부 지우기" }));
+    fireEvent.click(screen.getByRole("button", { name: "지우기" }));
+    expect(recordFns.clearAll).toHaveBeenCalledTimes(1);
+  });
+
+  it("불러오기는 개수를 보이고, 기록 파일이 아니면 그 문구를 보인다", async () => {
+    recordFns.importRecords.mockReturnValueOnce(3);
+    render(<Dates profile={profileSample} />);
+    const input = screen.getByLabelText("기록 파일");
+    Object.defineProperty(input, "files", { value: [{ text: async () => "{}" }], configurable: true });
+    fireEvent.change(input);
+    expect(await screen.findByText("기록 3개를 불러왔습니다")).toBeInTheDocument();
+
+    recordFns.importRecords.mockImplementationOnce(() => {
+      throw new Error("기록 파일이 아닙니다");
+    });
+    Object.defineProperty(input, "files", { value: [{ text: async () => "x" }], configurable: true });
+    fireEvent.change(input);
+    expect(await screen.findByText("기록 파일이 아닙니다")).toBeInTheDocument();
   });
 });

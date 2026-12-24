@@ -5,24 +5,30 @@
 
 import argparse
 import fcntl
+import os
 import sys
-from collections.abc import Callable, Iterator, Sequence
+from collections.abc import Callable, Iterator, Mapping, Sequence
 from contextlib import contextmanager
+from dataclasses import replace
 from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
+from typing import Any
 
 from morning.collect import CollectError, collect
 from morning.compare import item_changes, pick_list, tint_changes, today_prices
+from morning.due import DueTask, due_tasks, load_tasks
 from morning.facts import to_fact
 from morning.latest import build_latest, change_row, load_previous, merge_changes
 from morning.mail import compose, load_env, send
 from morning.mark import TINT_KEY as TINT
 from morning.naver_prices import fetch_naver
 from morning.prices import PriceError, fetch_offers
+from morning.site import Site, SiteError, load_site, put_morning, read_records
 from morning.store import home, load_config, load_state, save_state, write_private_json
-from morning.types import Change, Config, Item, Offer, Source, State
+from morning.types import Change, Config, Item, Offer, Shop, Source, State
 
 KST = timezone(timedelta(hours=9))
+REPO_ROOT = Path(__file__).resolve().parent.parent
 FAIL_DAYS = 2
 READ_TRIES = 3  # 이만큼 못 읽은 글은 더 고르지 않는다
 
@@ -52,7 +58,7 @@ def _failed(state: State, source: Source, today: str) -> None:
 
 
 def _log(source: Source, error: Exception) -> None:
-    detail = f": {error}" if isinstance(error, CollectError | PriceError) else ""
+    detail = f": {error}" if isinstance(error, CollectError | PriceError | SiteError) else ""
     print(f"{source} 읽기 실패 {type(error).__name__}{detail}", file=sys.stderr)
 
 
@@ -144,24 +150,137 @@ def _write_latest(
     found: Sequence[Change],
     prices: dict[str, dict[str, int]],
     active: Sequence[Source],
-) -> None:
-    """화면용 latest.json. 실패해도 메일과 기록에는 영향을 주지 않는다."""
+) -> dict[str, Any] | None:
+    """화면용 latest.json. 실패해도 메일과 기록에는 영향을 주지 않는다.
+
+    Returns:
+        쓴 내용(사이트에 그대로 올린다). 못 쓰면 None.
+    """
     path = folder / "latest.json"
     try:
         rows = [change_row(change, today) for change in found]
         changes = merge_changes(load_previous(path), rows, today, state.done)
-        payload = build_latest(datetime.now(KST), state.last_ok, prices, changes, active)
+        # 「기록」은 화면 형식에 들어가지 않는다
+        last_ok = {key: day for key, day in state.last_ok.items() if key != "기록"}
+        payload = build_latest(datetime.now(KST), last_ok, prices, changes, active)
         write_private_json(path, payload)
     except Exception as error:
         print(f"latest.json 을 쓰지 못했습니다: {type(error).__name__}", file=sys.stderr)
+        return None
+    return payload
+
+
+def data_dir() -> Path:
+    """checklist.json · profile.json 이 있는 자료 폴더. TDC_DATA_DIR 로 바꾼다."""
+    env = os.environ.get("TDC_DATA_DIR")
+    return Path(env) if env else REPO_ROOT / "private" / "data"
+
+
+def _read_site(
+    path: Path, state: State, today: str
+) -> tuple[Site | None, dict[str, str | None] | None, bool]:
+    """사이트 기록을 읽는다.
+
+    Returns:
+        (연결 정보, 기록, 이번에 실패했는가). 연결 전(site.json 없음)이면 (None, None, False).
+        파일이 깨졌거나 읽기에 실패하면 「기록」 실패로 세고 True.
+    """
+    try:
+        site = load_site(path)
+    except SiteError as error:
+        _log("기록", error)
+        _failed(state, "기록", today)
+        return None, None, True
+    if site is None:
+        return None, None, False
+    try:
+        return site, read_records(site), False
+    except SiteError as error:
+        _log("기록", error)
+        _failed(state, "기록", today)
+        return site, None, True
+
+
+def apply_records(
+    state: State, config: Config, records: Mapping[str, str | None], today: str
+) -> Config:
+    """사이트 기록을 상태와 설정에 반영한다.
+
+    틴팅 · 물건의 완료는 기록에 이름이 있을 때만 넣거나 뺀다. 이미 완료면 날짜를 바꾸지 않는다.
+    추천 업체 선택(tintPick)은 설정 파일을 고치지 않고 돌려주는 Config 에만 반영한다.
+
+    Args:
+        state: 고칠 상태(state.done).
+        config: 지금 설정.
+        records: 사이트 기록({key: value}). None 값은 지운 것이다.
+        today: 오늘 날짜 YYYY-MM-DD.
+
+    Returns:
+        추천 업체가 바뀐 Config(바뀐 게 없으면 같은 객체).
+    """
+    # 전부 지운 뒤에는 이름이 남지 않는다. 사이트에서 온 완료만 풀고 손 표시는 둔다
+    cleared = "cleared" in records
+    names = {"tint": TINT} | {f"bought:{item.id}": item.id for item in config.items}
+    for key, name in names.items():
+        if key in records or (cleared and name in state.done_site):
+            _set_done(state, name, records.get(key), today)
+    picked = records.get("tintPick")
+    return _pick_shop(config, picked) if picked else config
+
+
+def _set_done(state: State, name: str, value: str | None, today: str) -> None:
+    """완료 표시를 넣거나(값이 있으면) 뺀다(값이 None 이면). 이미 있으면 날짜를 그대로 둔다."""
+    if value is None:
+        state.done.pop(name, None)
+        if name in state.done_site:
+            state.done_site.remove(name)
+        return
+    if name not in state.done:
+        state.done[name] = today
+        if name not in state.done_site:
+            state.done_site.append(name)
+
+
+def _pick_shop(config: Config, shop_id: str) -> Config:
+    """고른 업체를 추천으로, 원래 추천을 대안으로 바꾼 Config. 모르는 id 면 그대로."""
+    if not any(shop.id == shop_id for shop in config.shops):
+        return config
+    shops: list[Shop] = []
+    for shop in config.shops:
+        if shop.id == shop_id:
+            shops.append(replace(shop, role="추천"))
+        elif shop.role == "추천":
+            shops.append(replace(shop, role="대안"))
+        else:
+            shops.append(shop)
+    return replace(config, shops=tuple(shops))
+
+
+def _due(
+    records: Mapping[str, str | None] | None, state: State, today: str
+) -> list[DueTask]:
+    """기한 메일 후보. 기록을 못 읽었거나 자료가 없으면 없다."""
+    if records is None:
+        return []
+    loaded = load_tasks(data_dir())
+    if loaded is None:
+        return []
+    try:
+        return due_tasks(loaded.items, loaded.profile, records, today, state.sent)
+    except Exception as error:  # 자료 형식이 틀려도 다른 메일은 보낸다
+        print(f"기한 메일을 건너뜁니다: {type(error).__name__}", file=sys.stderr)
+        return []
 
 
 def _work(folder: Path, today: str, dry_run: bool) -> int:
-    config, state = load_config(folder / "config.json"), load_state(folder / "state.json")
+    base = load_config(folder / "config.json")
+    state = load_state(folder / "state.json")
+    site, records, record_failed = _read_site(folder / "site.json", state, today)
+    broken = record_failed
+    config = base if records is None else apply_records(state, base, records, today)
     changes: list[Change] = []
     lists: list[ItemList] = []
     read_today: dict[str, dict[str, int]] = {}
-    broken = False
     if TINT not in state.done:
         try:
             changes += _reviews(config, state, today)
@@ -188,9 +307,14 @@ def _work(folder: Path, today: str, dry_run: bool) -> int:
         else:
             _ok(state, "가격", today)
 
+    due = _due(records, state, today)
     found = list(changes)
     changes = [change for change in changes if change.id not in state.sent]
-    sources: list[tuple[Source, bool]] = [("후기", TINT not in state.done), ("가격", shopping)]
+    sources: list[tuple[Source, bool]] = [
+        ("후기", TINT not in state.done),
+        ("가격", shopping),
+        ("기록", (folder / "site.json").exists()),
+    ]
     late: list[Source] = [
         source
         for source, active in sources
@@ -205,6 +329,7 @@ def _work(folder: Path, today: str, dry_run: bool) -> int:
         None if TINT in state.done else pick,
         lists,
         [(source, state.last_ok.get(source)) for source in late],
+        due=due,
     )
     print(f"{today} 달라진 점 {len(changes)}건, 메일 {'있음' if message else '없음'}")
     if dry_run:
@@ -214,15 +339,33 @@ def _work(folder: Path, today: str, dry_run: bool) -> int:
     if message:
         if send(*message, load_env(folder / "mail.env")):
             state.sent += [change.id for change in changes]
+            state.sent += [task.stamp for task in due]
             state.failure_mailed += late
         else:
             print("메일을 보내지 못했습니다. 다음 실행에서 다시 보냅니다.", file=sys.stderr)
             _forget_today(state, changes, today)
             broken = True
-    # 실행하는 동안 손으로 남긴 완료 표시를 덮어쓰지 않는다
-    state.done = load_state(folder / "state.json").done
+    # 실행하는 동안 손으로 남긴 완료 표시를 덮어쓰지 않는다. 기록에서 온 완료는 다시 넣는다
+    saved = load_state(folder / "state.json")
+    state.done, state.done_site = saved.done, saved.done_site
+    if records is not None:
+        apply_records(state, base, records, today)
+    active = [source for source, on in sources if on and source != "기록"]
+    latest = _write_latest(folder, today, state, found, read_today, active)
+    put_failed = False
+    if site is not None and latest is not None and records is not None:
+        try:
+            put_morning(site, latest)
+        except SiteError as error:
+            if error.status != 409:  # 409 는 이미 더 새 결과가 올라가 있다는 뜻
+                print(f"사이트에 올리지 못했습니다: {error}", file=sys.stderr)
+                put_failed = True
+    if put_failed:
+        _failed(state, "기록", today)
+        broken = True
+    elif site is not None and not record_failed:
+        _ok(state, "기록", today)
     save_state(folder / "state.json", state)
-    _write_latest(folder, today, state, found, read_today, [s for s, on in sources if on])
     return int(broken)
 
 

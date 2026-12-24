@@ -1,11 +1,33 @@
 import { act, cleanup, renderHook } from "@testing-library/react";
 import { renderToString } from "react-dom/server";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import type { Entry } from "./entries";
+import {
+  applyServer,
+  clearAll,
+  exportRecords,
+  importRecords,
+  unsentEntries,
+  useRecords,
+  useToday,
+} from "./records";
 import { isDone, todayKst } from "./plan";
-import { useRecords, useToday } from "./records";
 import { EMPTY_RECORDS, type Item } from "./types";
 
-const KEY = "tdc-records-v1";
+const KEY = "tdc-entries-v2";
+const OLD_KEY = "tdc-records-v1";
+
+/** 새 저장 형식 원문을 만든다. */
+function v2(entries: Entry[], unsent: string[] = []): string {
+  return JSON.stringify({ entries: Object.fromEntries(entries.map((e) => [e.key, e])), unsent });
+}
+
+/** 저장된 줄 모음을 읽는다. */
+function saved(): Record<string, Entry> {
+  return JSON.parse(window.localStorage.getItem(KEY) ?? "{}").entries ?? {};
+}
+
+const row = (key: string, value: string | null, at = 1): Entry => ({ key, value, at });
 
 /** 서버 그림 확인용: 첫 그림의 ready 와 날짜 값을 글자로 낸다. */
 function ServerProbe() {
@@ -54,19 +76,46 @@ describe("useRecords 첫 그림과 저장값 읽기", () => {
     expect(result.current.records).toEqual(EMPTY_RECORDS);
   });
 
-  it("형식이 다른 JSON 은 맞는 칸만 살린다", () => {
-    window.localStorage.setItem(KEY, JSON.stringify({ checks: 5, marks: { a: "이상" }, answers: { c: "??" }, tintBooked: true }));
+  it("맞지 않는 줄은 버리고 맞는 줄만 살린다", () => {
+    window.localStorage.setItem(
+      KEY,
+      v2([row("check:a", "2026-01-01T00:00:00.000Z"), row("mark:b", "??"), row("answer:c", "??"), row("tint", "1")]),
+    );
     const { result } = renderHook(() => useRecords());
-    expect(result.current.records.checks).toEqual({});
-    expect(result.current.records.marks).toEqual({ a: "이상" });
+    expect(result.current.records.checks).toEqual({ a: "2026-01-01T00:00:00.000Z" });
+    expect(result.current.records.marks).toEqual({});
     expect(result.current.records.answers).toEqual({});
     expect(result.current.records.tintBooked).toBe(true);
   });
 
-  it("배열이나 null 같은 최상위 모양은 빈 기록", () => {
+  it("배열이나 entries 가 없는 모양은 빈 기록", () => {
     window.localStorage.setItem(KEY, JSON.stringify([1, 2]));
     const { result } = renderHook(() => useRecords());
     expect(result.current.records).toEqual(EMPTY_RECORDS);
+  });
+});
+
+describe("이전 형식(v1) 옮기기", () => {
+  it("v2 가 없고 v1 이 있으면 화면에 보이고, 전부 아직 안 보낸 것이다. v1 은 지우지 않는다", () => {
+    window.localStorage.setItem(
+      OLD_KEY,
+      JSON.stringify({ dates: { contract: "2026-01-05" }, checks: { a: "2026-01-02T00:00:00.000Z" }, tintBooked: true }),
+    );
+    const { result } = renderHook(() => useRecords());
+    expect(result.current.records.dates.contract).toBe("2026-01-05");
+    expect(result.current.records.checks.a).toBe("2026-01-02T00:00:00.000Z");
+    expect(result.current.records.tintBooked).toBe(true);
+    expect(unsentEntries().map((e) => e.key).sort()).toEqual(["check:a", "date:contract", "tint"]);
+    expect(window.localStorage.getItem(OLD_KEY)).not.toBeNull();
+  });
+
+  it("옮긴 뒤 누르면 v2 에 저장되고 v1 은 그대로", () => {
+    window.localStorage.setItem(OLD_KEY, JSON.stringify({ checks: { a: "2026-01-02T00:00:00.000Z" } }));
+    const { result } = renderHook(() => useRecords());
+    act(() => result.current.toggle(todo("b")));
+    expect(saved()["check:b"]?.value).toEqual(expect.any(String));
+    expect(saved()["check:a"]?.value).toBe("2026-01-02T00:00:00.000Z");
+    expect(window.localStorage.getItem(OLD_KEY)).not.toBeNull();
   });
 });
 
@@ -103,12 +152,13 @@ describe("useRecords 표시 동작", () => {
     expect(result.current.records.bought.mat).toBeUndefined();
   });
 
-  it("toggle 은 켜고 끈다", () => {
+  it("toggle 은 켜고 끈다. 끌 때도 줄은 남기고 값만 null", () => {
     const { result } = renderHook(() => useRecords());
     act(() => result.current.toggle(todo("item-1")));
     expect(result.current.records.checks["item-1"]).toEqual(expect.any(String));
     act(() => result.current.toggle(todo("item-1")));
     expect(result.current.records.checks["item-1"]).toBeUndefined();
+    expect(saved()["check:item-1"]?.value).toBeNull();
   });
 
   it("같은 표시를 두 번 누르면 지워지고, 다른 표시는 바꾼다", () => {
@@ -149,18 +199,42 @@ describe("useRecords 표시 동작", () => {
   it("다른 탭의 storage 이벤트로 기록을 다시 읽는다", () => {
     const { result } = renderHook(() => useRecords());
     expect(result.current.records.checks).toEqual({});
-    const other = { ...EMPTY_RECORDS, checks: { from_other_tab: "2026-12-24T00:00:00Z" } };
-    window.localStorage.setItem(KEY, JSON.stringify(other));
+    const other = v2([row("check:from_other_tab", "2026-12-24T00:00:00Z", 5)]);
+    window.localStorage.setItem(KEY, other);
     act(() => {
-      window.dispatchEvent(new StorageEvent("storage", { key: KEY, newValue: JSON.stringify(other) }));
+      window.dispatchEvent(new StorageEvent("storage", { key: KEY, newValue: other }));
     });
     expect(result.current.records.checks.from_other_tab).toBe("2026-12-24T00:00:00Z");
+  });
+
+  it("바꾸기 직전에 다른 탭이 쓴 것을 읽고 합친다", () => {
+    const { result } = renderHook(() => useRecords());
+    window.localStorage.setItem(KEY, v2([row("check:other", "2026-01-03T00:00:00.000Z", 9)]));
+    act(() => result.current.toggle(todo("mine")));
+    expect(result.current.records.checks.other).toBe("2026-01-03T00:00:00.000Z");
+    expect(result.current.records.checks.mine).toEqual(expect.any(String));
+  });
+});
+
+describe("바꾸기와 되돌리기", () => {
+  it("setTintPick 은 고른 업체를 저장하고 null 이면 지운다", () => {
+    const { result } = renderHook(() => useRecords());
+    act(() => result.current.setTintPick("backup-shop"));
+    expect(result.current.records.tintPick).toBe("backup-shop");
+    act(() => result.current.setTintPick(null));
+    expect(result.current.records.tintPick).toBeUndefined();
+  });
+
+  it("맞지 않는 업체 id 는 저장하지 않는다", () => {
+    const { result } = renderHook(() => useRecords());
+    act(() => result.current.setTintPick("나쁜 id"));
+    expect(result.current.records.tintPick).toBeUndefined();
   });
 });
 
 describe("getSnapshot 같은 참조", () => {
   it("바뀐 것이 없으면 다시 그려도 같은 객체를 준다 (무한 렌더 없음)", () => {
-    window.localStorage.setItem(KEY, JSON.stringify({ checks: { a: "x" } }));
+    window.localStorage.setItem(KEY, v2([row("check:a", "2026-01-02T00:00:00.000Z")]));
     const { result, rerender } = renderHook(() => useRecords());
     const first = result.current.records;
     rerender();
@@ -173,6 +247,86 @@ describe("getSnapshot 같은 참조", () => {
     const first = result.current.records;
     rerender();
     expect(result.current.records).toBe(first);
+  });
+});
+
+describe("내보내기와 불러오기", () => {
+  it("내보내기 글은 앱 이름과 버전과 줄을 담고, 전부 지운 줄은 넣지 않는다", () => {
+    const { result } = renderHook(() => useRecords());
+    act(() => result.current.setDate("contract", "2026-01-05"));
+    act(() => clearAll());
+    act(() => result.current.setDate("expected", "2026-02-01"));
+    const out = JSON.parse(exportRecords());
+    expect(out.app).toBe("tesla-delivery-checklist");
+    expect(out.version).toBe(1);
+    expect(out.entries.map((e: Entry) => e.key)).toEqual(["date:expected"]);
+  });
+
+  it("다른 기기의 내보내기를 불러오면 지금 시각으로 다시 찍고 개수를 돌려준다", () => {
+    const file = JSON.stringify({
+      app: "tesla-delivery-checklist",
+      version: 1,
+      entries: [row("tint", "1", 3), row("cleared", "1", 4), row("date:contract", "2026-01-05", 2), { bogus: 1 }],
+    });
+    expect(importRecords(file)).toBe(2);
+    const { result } = renderHook(() => useRecords());
+    expect(result.current.records.tintBooked).toBe(true);
+    expect(result.current.records.dates.contract).toBe("2026-01-05");
+    expect(saved()["tint"]?.at).toBeGreaterThan(3);
+    expect(saved()["cleared"]).toBeUndefined();
+  });
+
+  it("형식이 틀린 파일은 기록 파일이 아니라는 오류", () => {
+    expect(() => importRecords("{not json")).toThrow("기록 파일이 아닙니다");
+    expect(() => importRecords(JSON.stringify({ app: "other", version: 1, entries: [] }))).toThrow("기록 파일이 아닙니다");
+    expect(() => importRecords(JSON.stringify({ app: "tesla-delivery-checklist", version: 2, entries: [] }))).toThrow(
+      "기록 파일이 아닙니다",
+    );
+  });
+
+  it("전부 지우기는 이전 기록을 모두 없애고 지운 줄을 아직 안 보낸 것으로 둔다", () => {
+    window.localStorage.setItem(KEY, v2([row("check:a", "x")]));
+    const { result } = renderHook(() => useRecords());
+    act(() => clearAll());
+    expect(result.current.records).toEqual(EMPTY_RECORDS);
+    expect(unsentEntries().map((e) => e.key)).toEqual(["cleared"]);
+  });
+});
+
+describe("서버 응답 합치기 applyServer", () => {
+  it("보내는 사이에 바뀌지 않은 줄은 서버 것을 따른다(서버 시각이 낮아도)", () => {
+    const { result } = renderHook(() => useRecords());
+    act(() => result.current.setDate("contract", "2026-01-05"));
+    const sent = unsentEntries();
+    act(() => applyServer([row("date:contract", "2026-03-03", 1)], sent));
+    expect(result.current.records.dates.contract).toBe("2026-03-03");
+    expect(unsentEntries()).toEqual([]);
+  });
+
+  it("보내는 사이 새로 누른 줄은 지키고 아직 안 보낸 것으로 남긴다", () => {
+    const { result } = renderHook(() => useRecords());
+    act(() => result.current.setDate("contract", "2026-01-05"));
+    const sent = unsentEntries();
+    act(() => result.current.setDate("contract", "2026-01-09"));
+    act(() => applyServer([row("date:contract", "2026-01-05", 1)], sent));
+    expect(result.current.records.dates.contract).toBe("2026-01-09");
+    expect(unsentEntries().map((e) => e.key)).toEqual(["date:contract"]);
+  });
+
+  it("두 기기가 같은 줄을 바꿨으면 시각이 더 큰 쪽이 남는다", () => {
+    const { result } = renderHook(() => useRecords());
+    act(() => result.current.setDate("contract", "2026-01-05"));
+    const sent = unsentEntries();
+    act(() => applyServer([row("date:contract", "2026-05-05", 9_999_999_999_999)], sent));
+    expect(result.current.records.dates.contract).toBe("2026-05-05");
+  });
+
+  it("다른 기기에서 전부 지웠으면 이미 올렸던 줄도 버린다", () => {
+    act(() => applyServer([row("check:b", "2026-01-04T00:00:00.000Z", 5)], []));
+    const { result } = renderHook(() => useRecords());
+    expect(result.current.records.checks.b).toBe("2026-01-04T00:00:00.000Z");
+    act(() => applyServer([], []));
+    expect(result.current.records.checks.b).toBeUndefined();
   });
 });
 

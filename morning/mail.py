@@ -6,13 +6,14 @@ from collections.abc import Mapping, Sequence
 from email.message import EmailMessage
 from pathlib import Path
 
+from morning.due import DueTask
 from morning.types import Change, Offer, Shop, Source
 
 MAIL_HOST = "smtp.gmail.com"
 MAIL_PORT = 465
 REQUIRED_KEYS: tuple[str, ...] = ("TDC_SMTP_USER", "TDC_SMTP_PASS", "TDC_MAIL_TO")
 TITLE_LIMIT = 40
-FAIL_PARTICLE: dict[str, str] = {"후기": "후기를", "가격": "가격을"}
+FAIL_PARTICLE: dict[str, str] = {"후기": "후기를", "가격": "가격을", "기록": "기록을"}
 
 
 def _money(won: int) -> str:
@@ -44,6 +45,36 @@ def _subject(changes: Sequence[Change]) -> str:
             text = text[: TITLE_LIMIT - 1] + "…"
         return text
     return f"달라진 점 {len(changes)}가지"
+
+
+def _clip(text: str) -> str:
+    """제목 길이를 TITLE_LIMIT 안으로 줄인다."""
+    text = _one_line(text)
+    return text if len(text) <= TITLE_LIMIT else text[: TITLE_LIMIT - 1] + "…"
+
+
+def _due_label(days_left: int) -> str:
+    """기한 문구. 0 이면 「오늘까지」, 음수면 「N일 지남」."""
+    if days_left == 0:
+        return "오늘까지"
+    if days_left > 0:
+        return f"{days_left}일 남음"
+    return f"{-days_left}일 지남"
+
+
+def _due_subject(due: Sequence[DueTask]) -> str:
+    """기한만 있을 때의 제목. 한 개면 「할 일: N일 남음」, 여러 개면 개수."""
+    if len(due) == 1:
+        return _clip(f"{due[0].title}: {_due_label(due[0].days_left)}")
+    return f"기한이 다가온 할 일 {len(due)}개"
+
+
+def _due_section(due: Sequence[DueTask]) -> list[str]:
+    """기한이 다가온 할 일 목록."""
+    lines = ["기한이 다가온 할 일"]
+    for number, task in enumerate(due, start=1):
+        lines.append(f"{number}. {task.title}: {_due_label(task.days_left)} ({task.due})")
+    return lines
 
 
 def _changes_section(changes: Sequence[Change]) -> list[str]:
@@ -96,6 +127,7 @@ def compose(
     pick: Shop | None,
     lists: Sequence[tuple[str, Sequence[tuple[str, Offer, bool]]]],
     failures: Sequence[tuple[Source, str | None]],
+    due: Sequence[DueTask] = (),
 ) -> tuple[str, str] | None:
     """아침 메일 제목과 본문을 만든다.
 
@@ -105,13 +137,19 @@ def compose(
         pick: 지금 추천 업체. None 이면 추천 절을 뺀다.
         lists: (물건 이름, [(표시 이름, Offer, 최저가 여부)]) 목록.
         failures: (출처, 마지막 성공 날짜 또는 None) 목록.
+        due: 기한이 다가온 할 일 목록(기본은 없음).
 
     Returns:
-        (제목, 본문). 변화와 실패가 모두 없으면 None(메일을 보내지 않는다).
+        (제목, 본문). 변화 · 실패 · 기한이 모두 없으면 None(메일을 보내지 않는다).
     """
-    if not changes and not failures:
+    if not changes and not failures and not due:
         return None
-    subject = _one_line(_subject(changes))
+    if changes:
+        subject = _one_line(_subject(changes))
+    elif failures:
+        subject = _subject([])
+    else:
+        subject = _due_subject(due)
     lines = [f"{today} 아침 확인 결과입니다."]
     if changes:
         lines += ["", *_changes_section(changes)]
@@ -119,6 +157,8 @@ def compose(
             lines += ["", *_pick_section(pick)]
         if lists:
             lines += ["", *_list_section(lists)]
+    if due:
+        lines += ["", *_due_section(due)]
     if failures:
         lines += ["", *_failure_section(failures)]
     return subject, "\n".join(lines) + "\n"

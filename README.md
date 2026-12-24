@@ -20,12 +20,13 @@ cd web && npm install && npm run dev   # sample data, http://localhost:3000
 
 The official steps are easy to find. Choosing a tinting shop or a set of floor mats is not: reviews are scattered and many of them are ads. This project reads them every morning and gives one recommendation, plus whatever changed.
 
-## Features (offline use and syncing are still to come)
+## Features (not deployed yet; offline delivery day is still to come)
 
 - Tasks in eight stages, with due dates calculated from the order and delivery dates
 - One recommended tinting shop, with one backup
 - A short list of items to choose from, with the lowest price marked
 - An email at 07:00, only on days when something changed or a task is due
+- Records saved in the browser first, then synced between devices through a login-only Cloudflare Worker (the later press wins)
 - A delivery-day inspection that works offline
 
 ## Source is public, data is private

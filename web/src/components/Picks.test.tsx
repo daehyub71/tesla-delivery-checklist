@@ -1,5 +1,5 @@
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { Picks } from "@/components/Picks";
 import type { Morning, Picks as PicksData } from "@/lib/types";
 import morningJson from "../../../data/sample/morning.json";
@@ -10,12 +10,20 @@ const PICKS = picksJson as unknown as PicksData;
 const MORNING = morningJson as unknown as Morning;
 const TODAY = "2026-01-06";
 
+/** 저장된 줄 모음 */
+function savedEntries(): Record<string, { value: string | null }> {
+  return JSON.parse(localStorage.getItem("tdc-entries-v2") ?? "{}").entries ?? {};
+}
+
 beforeEach(() => {
   localStorage.clear();
+  // 아침 작업 파일이 없는 화면을 흉내 낸다(화면은 받은 자료를 쓴다)
+  vi.stubGlobal("fetch", vi.fn(async () => ({ status: 404 })));
 });
 
 afterEach(() => {
   cleanup();
+  vi.unstubAllGlobals();
 });
 
 describe("Picks", () => {
@@ -26,18 +34,50 @@ describe("Picks", () => {
     expect(screen.getByText(`예약이 찼으면 ${PICKS.tint.backup.name}`)).toBeInTheDocument();
   });
 
-  it("달라진 점에 답하면 목록에서 사라지고 안내가 남는다", () => {
+  it("추천 바꾸기 변화에 바꾸기로 답하면 목록에서 사라지고 추천을 바꾼 안내가 남는다", () => {
     const withChange: Morning = {
       ...MORNING,
-      changes: [{ id: "c1", kind: "가격", text: "샘플 가격이 바뀌었습니다", url: "https://example.com/guide", day: TODAY }],
+      changes: [{ id: "c1", kind: "추천 바꾸기", text: "샘플 추천을 바꿔야 합니다", url: "https://example.com/guide", day: TODAY }],
     };
     render(<Picks picks={PICKS} morning={withChange} today={TODAY} />);
-    expect(screen.getByText("샘플 가격이 바뀌었습니다")).toBeInTheDocument();
+    expect(screen.getByText("샘플 추천을 바꿔야 합니다")).toBeInTheDocument();
 
     fireEvent.click(screen.getByRole("button", { name: "바꾸기" }));
 
+    expect(screen.queryByText("샘플 추천을 바꿔야 합니다")).not.toBeInTheDocument();
+    expect(screen.getByText("추천을 바꿨습니다")).toBeInTheDocument();
+    expect(savedEntries()["answer:c1"]?.value).toBe("바꾸기");
+  });
+
+  it("가격 변화는 확인했어요 하나만 있고, 누르면 목록에서 사라진다", () => {
+    const withPrice: Morning = {
+      ...MORNING,
+      changes: [{ id: "p1", kind: "가격", text: "샘플 가격이 바뀌었습니다", url: "https://example.com/guide", day: TODAY }],
+    };
+    render(<Picks picks={PICKS} morning={withPrice} today={TODAY} />);
+    expect(screen.queryByRole("button", { name: "바꾸기" })).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "확인했어요" }));
     expect(screen.queryByText("샘플 가격이 바뀌었습니다")).not.toBeInTheDocument();
-    expect(screen.getByText("바꾸기로 표시했습니다. 추천 자료는 다음에 함께 고칩니다")).toBeInTheDocument();
+  });
+
+  it("바꾸기 뒤에는 백업 업체를 보이고, 되돌리기로 원래 추천으로 돌아간다", () => {
+    const withChange: Morning = {
+      ...MORNING,
+      changes: [{ id: "c2", kind: "추천 바꾸기", text: "추천 교체", url: "https://example.com/g", day: TODAY }],
+    };
+    const { unmount } = render(<Picks picks={PICKS} morning={withChange} today={TODAY} />);
+    fireEvent.click(screen.getByRole("button", { name: "바꾸기" }));
+    expect(savedEntries().tintPick?.value).toBe(PICKS.tint.backup.id);
+    expect(screen.getByRole("heading", { level: 2, name: PICKS.tint.backup.name })).toBeInTheDocument();
+    expect(screen.queryByText("고른 이유와 물어볼 말")).not.toBeInTheDocument();
+    expect(screen.getByText(`예약이 찼으면 ${PICKS.tint.name}`)).toBeInTheDocument();
+    unmount();
+
+    render(<Picks picks={PICKS} morning={MORNING} today={TODAY} />);
+    expect(screen.getByRole("heading", { level: 2, name: PICKS.tint.backup.name })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "원래 추천으로 되돌리기" }));
+    expect(screen.getByRole("heading", { level: 2, name: PICKS.tint.name })).toBeInTheDocument();
+    expect(savedEntries().tintPick?.value).toBeNull();
   });
 
   it("확인하지 않은 새 후보에는 바꾸기를 묻지 않는다", () => {
@@ -67,8 +107,7 @@ describe("Picks", () => {
 
     expect(screen.getByText("예약함")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "취소" })).toBeInTheDocument();
-    const saved = JSON.parse(localStorage.getItem("tdc-records-v1") ?? "{}");
-    expect(saved.tintBooked).toBe(true);
+    expect(savedEntries().tint?.value).toBe("1");
 
     fireEvent.click(screen.getByRole("button", { name: "취소" }));
     expect(screen.getByRole("button", { name: "예약했어요" })).toBeInTheDocument();

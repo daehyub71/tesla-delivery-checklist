@@ -7,6 +7,7 @@ from pathlib import Path
 import pytest
 
 from morning import mail
+from morning.due import DueTask
 from morning.mail import compose, load_env, send
 from morning.types import Change, Offer, Shop
 
@@ -208,3 +209,47 @@ def test_mail_marks_overseas_shipping() -> None:
         "2026-12-24", [Change("i", "최저가", "싸짐")], None, [("매트", [("하나", offer, True)])], []
     )
     assert mail is not None and "해외 배송" in mail[1]
+
+
+def _task(task_id: str, title: str, days_left: int, due: str = "2027-01-10") -> DueTask:
+    return DueTask(id=task_id, title=title, due=due, days_left=days_left, stamp=f"due:{task_id}")
+
+
+def test_compose_due_only_single_subject_and_section() -> None:
+    result = compose("2027-01-07", [], None, [], [], due=[_task("m", "매트 주문하기", 3)])
+    assert result is not None
+    subject, body = result
+    assert subject == "매트 주문하기: 3일 남음"
+    assert "기한이 다가온 할 일" in body
+    assert "1. 매트 주문하기: 3일 남음 (2027-01-10)" in body
+
+
+def test_compose_due_only_many_subject_counts() -> None:
+    due = [_task("a", "가", 3), _task("b", "나", 0)]
+    result = compose("2027-01-07", [], None, [], [], due=due)
+    assert result is not None
+    assert result[0] == "기한이 다가온 할 일 2개"
+    assert "2. 나: 오늘까지 (2027-01-10)" in result[1]
+
+
+def test_compose_past_due_says_days_passed() -> None:
+    result = compose("2027-01-12", [], None, [], [], due=[_task("a", "가", -2)])
+    assert result is not None and "2일 지남" in result[1]
+
+
+def test_compose_changes_keep_change_subject_with_due() -> None:
+    result = compose("2027-01-07", [CHANGE], SHOP, [], [], due=[_task("a", "가", 3)])
+    assert result is not None
+    assert result[0] == CHANGE.text
+    assert "기한이 다가온 할 일" in result[1]
+
+
+def test_compose_failure_only_keeps_failure_subject_and_particle() -> None:
+    result = compose("2027-01-07", [], None, [], [("기록", "2027-01-05")])
+    assert result is not None
+    assert result[0] == "아침 확인이 멈췄습니다"
+    assert "기록을 이틀째" in result[1]
+
+
+def test_compose_no_due_no_change_still_none() -> None:
+    assert compose("2027-01-07", [], None, [], [], due=[]) is None

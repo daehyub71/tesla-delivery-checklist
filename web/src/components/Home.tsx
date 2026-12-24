@@ -6,6 +6,7 @@ import { Hero } from "@/components/Hero";
 import { morningStatus, openChanges } from "@/lib/picks";
 import { baseDates, currentStage, daysBetween, nextItem, visibleItems } from "@/lib/plan";
 import { useRecords, useToday } from "@/lib/records";
+import { useMorning } from "@/lib/sync";
 import { STAGES, type DateKey, type Item, type Morning, type Profile } from "@/lib/types";
 
 const WORDS = ["", "하나", "둘", "셋", "넷", "다섯", "여섯", "일곱", "여덟", "아홉", "열"];
@@ -37,7 +38,8 @@ function countdown(dates: Partial<Record<DateKey, string>>, today: string): stri
 type Card = { href: string; image: string; title: string; sub: string };
 
 /** 맥 화면 위쪽 글과 그림, 휴대폰 화면 맨 위. 다음 할 일과 단계를 보인다. */
-export function Home({ items, profile, morning }: { items: Item[]; profile: Profile; morning: Morning }) {
+export function Home({ items, profile, morning: builtMorning }: { items: Item[]; profile: Profile; morning: Morning }) {
+  const morning = useMorning(builtMorning);
   const { records } = useRecords();
   const today = useToday();
   const visible = visibleItems(items, profile);

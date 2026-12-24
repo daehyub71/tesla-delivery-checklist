@@ -103,13 +103,15 @@ export type Morning = {
 
 export type Mark = "이상" | "정상";
 
-/** 내 기록. M3 에서는 이 브라우저에만 저장한다. */
+/** 화면이 읽는 내 기록. 저장하는 모양은 entries.ts 의 Entry 다. */
 export type Records = {
   dates: Partial<Record<DateKey, string>>;
   checks: Record<string, string>; // 항목 id -> 완료 시각(ISO)
   marks: Record<string, Mark>;
   bought: Record<string, string>; // 물건 id -> 산 상품 id
   tintBooked: boolean;
+  /** 「바꾸기」로 고른 업체 id. 없으면 자료의 추천 */
+  tintPick?: string;
   answers: Record<string, "그대로" | "바꾸기">; // Change.id -> 답
 };
 export const EMPTY_RECORDS: Records = {

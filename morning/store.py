@@ -187,6 +187,7 @@ def load_state(path: Path) -> State:
             facts=[_parse_fact(f) for f in raw.get("facts", [])],
             prices=dict(raw.get("prices", {})),
             done=dict(raw.get("done", {})),
+            done_site=list(raw.get("done_site", [])),
             failed_days=dict(raw.get("failed_days", {})),
             failure_mailed=list(raw.get("failure_mailed", [])),
             last_ok=dict(raw.get("last_ok", {})),

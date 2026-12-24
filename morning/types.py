@@ -3,7 +3,7 @@
 from dataclasses import dataclass, field
 from typing import Literal
 
-Source = Literal["후기", "가격"]
+Source = Literal["후기", "가격", "기록"]
 ChangeKind = Literal["가격", "최저가", "추천 바꾸기", "새 후보"]
 
 
@@ -100,6 +100,7 @@ class State:
     prices: dict[str, dict[str, dict[str, int]]] = field(default_factory=dict)
     # prices[물건 id][날짜][상품 key] = 배송비 포함 가격
     done: dict[str, str] = field(default_factory=dict)  # "틴팅" 또는 물건 id -> 멈춘 날
+    done_site: list[str] = field(default_factory=list)  # done 가운데 내 사이트 기록에서 온 것
     failed_days: dict[str, list[str]] = field(default_factory=dict)  # Source -> 이어서 실패한 날
     failure_mailed: list[str] = field(default_factory=list)  # 이번 고장을 이미 알린 Source
     last_ok: dict[str, str] = field(default_factory=dict)
