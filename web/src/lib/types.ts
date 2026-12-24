@@ -14,7 +14,7 @@ export type Stage = (typeof STAGES)[number];
 
 export type Source = { name: string; url: string; checkedAt: string };
 export type DateKey = "contract" | "expected" | "delivered";
-export type Part = "외관" | "실내" | "서류";
+export type Part = "인도장" | "업체";
 
 export type Profile = {
   contract: string;

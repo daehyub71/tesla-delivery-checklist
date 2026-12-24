@@ -23,7 +23,7 @@ CONDITIONS = {
 }
 BUY_ID = re.compile(r"[A-Za-z0-9_-]{1,60}")  # 기록 서버가 받는 이름과 같다
 IMAGE_NAME = re.compile(r"[a-z0-9-]+\.webp")
-PARTS = ("외관", "실내", "서류")
+PARTS = ("인도장", "업체")
 # 카페 글과 제휴·단축 주소는 근거로 쓰지 않는다
 BAD_HOSTS = ("cafe.naver.com", "naver.me", "link.coupang.com", "coupa.ng")
 

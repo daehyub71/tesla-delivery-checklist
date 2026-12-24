@@ -103,7 +103,7 @@ def test_due_pick_after_delivery_stage_uses_check_record() -> None:
 
 
 def test_due_inspect_item_is_excluded() -> None:
-    inspect = _item("i", inspect={"part": "외관", "order": 1, "look": "앞"})
+    inspect = _item("i", inspect={"part": "인도장", "order": 1, "look": "앞"})
     assert _run([inspect], "2027-01-07") == []
 
 

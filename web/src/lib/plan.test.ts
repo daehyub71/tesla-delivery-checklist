@@ -159,7 +159,7 @@ describe("isDone", () => {
   });
 
   it("인도 점검 항목은 marks 로 완료를 본다", () => {
-    const insp = item("look", "인도 당일", { inspect: { part: "외관", order: 1, look: "" } });
+    const insp = item("look", "인도 당일", { inspect: { part: "인도장", order: 1, look: "" } });
     expect(isDone(insp, withChecks("look"))).toBe(false);
     expect(isDone(insp, { ...EMPTY_RECORDS, marks: { look: "정상" } })).toBe(true);
   });
@@ -253,7 +253,7 @@ describe("nextItem", () => {
   });
 
   it("인도 점검 항목은 인도 당일이 아니면 고르지 않는다", () => {
-    const insp = item("look", "인도 당일", { inspect: { part: "외관", order: 1, look: "" } });
+    const insp = item("look", "인도 당일", { inspect: { part: "인도장", order: 1, look: "" } });
     const dates = { delivered: "2027-01-01" };
     expect(nextItem([insp], EMPTY_RECORDS, dates, "2027-01-02")).toBeNull();
     expect(nextItem([insp], EMPTY_RECORDS, dates, "2027-01-01")?.id).toBe("look");

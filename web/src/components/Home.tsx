@@ -52,7 +52,7 @@ export function Home({ items, profile, morning: builtMorning }: { items: Item[];
   else if (!next) title = "지금 할 일을 모두 마쳤습니다";
   else title = countdown(dates, today) ?? <>인도를 <br />기다리는 중</>;
 
-  const outsideCount = visible.filter((i) => i.inspect?.part === "외관").length;
+  const siteCount = visible.filter((i) => i.inspect?.part === "인도장").length;
   const chargeItem = visible.find((i) => i.conditions?.charging);
   const chargeNames = profile.charging.map((c) => CHARGER[c]);
   const cards: Card[] = [
@@ -66,7 +66,7 @@ export function Home({ items, profile, morning: builtMorning }: { items: Item[];
       href: "/day/",
       image: "arrival",
       title: "인도 당일",
-      sub: outsideCount > 0 ? `외관 ${WORDS[outsideCount] ?? outsideCount} 곳 확인` : "인도 당일 확인",
+      sub: siteCount > 0 ? `인도장에서 ${WORDS[siteCount] ?? siteCount} 가지 확인` : "인도 당일 확인",
     },
     {
       href: chargeItem ? `/todo/${chargeItem.id}/` : "/todo/",

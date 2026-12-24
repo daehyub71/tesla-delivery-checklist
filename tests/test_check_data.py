@@ -52,7 +52,7 @@ def test_check_data_finds_each_mistake() -> None:
         ("due", {"base": "언젠가", "days": 1}, "기한"),
         ("conditions", {"color": ["red"]}, "조건"),
         ("how", [], "방법"),
-        ("inspect", {"part": "외관"}, "인도 당일"),
+        ("inspect", {"part": "인도장"}, "인도 당일"),
         ("importance", "선택", "중요도"),
     ]
     for key, value, message in cases:

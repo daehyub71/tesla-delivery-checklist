@@ -5,25 +5,23 @@ import { useRecords } from "@/lib/records";
 import type { Item, Part } from "@/lib/types";
 import { Picture } from "./Picture";
 
-const PARTS: Part[] = ["외관", "실내", "서류"];
-
-// 차 그림(public/img/inspect.webp, 900x1350) 위 번호 자리. 그림 상자 기준 % (위, 왼쪽). 순서는 외관 번호 1~5.
-const SPOTS: { top: string; left: string }[] = [
-  { top: "20%", left: "50%" }, // 1 앞 범퍼·보닛
-  { top: "31%", left: "50%" }, // 2 앞유리
-  { top: "48%", left: "30%" }, // 3 운전석 쪽 문
-  { top: "48%", left: "70%" }, // 4 조수석 쪽 문
-  { top: "78%", left: "50%" }, // 5 트렁크
-];
-
-const PART_TITLE: Record<Part, string> = { 외관: "외관 확인", 실내: "실내 확인", 서류: "서류 확인" };
+const PARTS: Part[] = ["인도장", "업체"];
+const PART_TITLE: Record<Part, string> = { 인도장: "인도장에서", 업체: "틴팅 업체에서" };
+const PART_NOTE: Record<Part, string> = {
+  인도장: "작은 흠은 업체가 찾습니다. 이것만 보고 출발하세요",
+  업체: "검수가 끝난 뒤에 시공을 시작하게 하세요",
+};
+const PART_ALERT: Record<Part, string> = {
+  인도장: "앱에서 수락하기 전에 현장 직원에게 말하세요",
+  업체: "시공을 멈추고 인도 다음 날 밤 11시 59분까지 테슬라 앱에 접수하세요",
+};
 
 type Row = { item: Item; part: Part; order: number; look: string };
 
-/** 인도 당일 점검. 외관은 차 그림 위 번호를 따라 확인한다. */
+/** 인도 당일 점검. 인도장에서 볼 것과 틴팅 업체에 맡길 것을 나눠 보인다. */
 export function Day({ items }: { items: Item[] }) {
   const { records, mark } = useRecords();
-  const [part, setPart] = useState<Part>("외관");
+  const [part, setPart] = useState<Part>("인도장");
   const [openId, setOpenId] = useState<string | null>(null);
   const tabRefs = useRef<(HTMLButtonElement | null)[]>([]);
 
@@ -32,7 +30,7 @@ export function Day({ items }: { items: Item[] }) {
   );
   const current = rows.filter((r) => r.part === part).sort((a, b) => a.order - b.order);
   const done = current.filter((r) => records.marks[r.item.id]).length;
-  const abnormal = rows.filter((r) => records.marks[r.item.id] === "이상").length;
+  const abnormal = current.filter((r) => records.marks[r.item.id] === "이상").length;
 
   function onTabKey(e: KeyboardEvent<HTMLButtonElement>, index: number) {
     const n = PARTS.length;
@@ -49,7 +47,7 @@ export function Day({ items }: { items: Item[] }) {
 
   return (
     <section className="px-6 pt-8 md:px-14 md:pt-[120px]">
-      <div role="tablist" aria-label="점검 종류" className="flex gap-2">
+      <div role="tablist" aria-label="확인하는 곳" className="flex gap-2">
         {PARTS.map((p, i) => {
           const selected = p === part;
           return (
@@ -70,7 +68,7 @@ export function Day({ items }: { items: Item[] }) {
                 selected ? "bg-ink text-white" : "bg-soft text-ink"
               }`}
             >
-              {p}
+              {PART_TITLE[p]}
             </button>
           );
         })}
@@ -80,13 +78,14 @@ export function Day({ items }: { items: Item[] }) {
         role="tabpanel"
         id="day-panel"
         aria-labelledby={`day-tab-${PARTS.indexOf(part)}`}
-        className={`mt-6 flex flex-col md:mt-8 md:grid md:items-start md:gap-12 ${part === "외관" ? "md:grid-cols-2" : ""}`}
+        className="mt-6 md:mt-8"
       >
         <div>
           <h1 className="text-[34px] font-semibold leading-tight tracking-tight md:text-[54px]">{PART_TITLE[part]}</h1>
           <p className="mt-2 text-sub">
-            {part === "외관" ? `번호를 따라 한 바퀴, ${done} / ${current.length} 완료` : `${done} / ${current.length} 완료`}
+            {PART_NOTE[part]}
           </p>
+          <p className="mt-1 text-sm text-sub">{`${done} / ${current.length} 완료`}</p>
 
           <ol className="mt-6 divide-y divide-line border-y border-line">
             {current.map((r) => {
@@ -95,7 +94,7 @@ export function Day({ items }: { items: Item[] }) {
               return (
                 <li key={r.item.id} className="py-3">
                   <div className="flex items-center justify-between gap-4">
-                    {part !== "외관" && r.item.image && !open && (
+                    {r.item.image && !open && (
                       <Picture name={r.item.image} className="h-16 w-24 shrink-0 rounded max-sm:hidden" />
                     )}
                     <button
@@ -150,33 +149,10 @@ export function Day({ items }: { items: Item[] }) {
 
           {abnormal > 0 && (
             <p role="status" className="mt-6 font-semibold text-bad">
-              {`이상 ${abnormal}곳. 수락하기 전에 사진과 함께 앱에 접수하세요`}
+              {`이상 ${abnormal}곳. ${PART_ALERT[part]}`}
             </p>
           )}
         </div>
-
-        {part === "외관" && (
-          <div className="relative mx-auto -my-6 aspect-[2/3] w-full max-w-[300px] max-md:order-first md:-mt-24 md:max-w-[440px]">
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src="/img/inspect.webp" alt="" className="absolute inset-0 size-full object-contain [mask-image:radial-gradient(closest-side,black_72%,transparent)]" />
-            {current.map((r) => {
-              const spot = SPOTS[r.order - 1];
-              if (!spot) return null;
-              const m = records.marks[r.item.id];
-              const color = m === "이상" ? "bg-bad" : m === "정상" ? "bg-action" : "bg-sub";
-              return (
-                <span
-                  key={r.item.id}
-                  aria-hidden="true"
-                  className={`absolute grid size-8 -translate-x-1/2 -translate-y-1/2 place-items-center rounded-full border-2 border-white text-sm font-semibold text-white ${color}`}
-                  style={{ top: spot.top, left: spot.left }}
-                >
-                  {r.order}
-                </span>
-              );
-            })}
-          </div>
-        )}
       </div>
     </section>
   );

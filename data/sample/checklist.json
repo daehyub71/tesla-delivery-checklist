@@ -163,7 +163,7 @@
    "days": 0
   },
   "inspect": {
-   "part": "외관",
+   "part": "인도장",
    "order": 1,
    "look": "흠과 틈"
   },
@@ -191,7 +191,7 @@
    "days": 0
   },
   "inspect": {
-   "part": "외관",
+   "part": "인도장",
    "order": 2,
    "look": "금과 찍힘"
   }
@@ -218,7 +218,7 @@
    "days": 0
   },
   "inspect": {
-   "part": "외관",
+   "part": "인도장",
    "order": 3,
    "look": "단차와 긁힘"
   }
@@ -245,7 +245,7 @@
    "days": 0
   },
   "inspect": {
-   "part": "외관",
+   "part": "인도장",
    "order": 4,
    "look": "단차와 긁힘"
   }
@@ -272,7 +272,7 @@
    "days": 0
   },
   "inspect": {
-   "part": "외관",
+   "part": "인도장",
    "order": 5,
    "look": "여닫힘"
   }
@@ -299,7 +299,7 @@
    "days": 0
   },
   "inspect": {
-   "part": "실내",
+   "part": "업체",
    "order": 1,
    "look": "터치"
   },
@@ -327,8 +327,8 @@
    "days": 0
   },
   "inspect": {
-   "part": "서류",
-   "order": 1,
+   "part": "업체",
+   "order": 2,
    "look": "번호"
   }
  },
