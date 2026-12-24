@@ -17,7 +17,7 @@ VALID_CONFIG = {
             "name": "가나 틴팅",
             "aliases": ["가나"],
             "role": "추천",
-            "price_won": 980000,
+            "price_won": 870000,
         },
         {"id": "daera", "name": "다라 필름", "aliases": [], "role": "대안"},
     ],
@@ -52,7 +52,7 @@ def test_load_config_valid(tmp_path: Path) -> None:
     cfg = load_config(_write_config(tmp_path / "config.json", VALID_CONFIG))
     assert cfg.review_queries == ("가나 틴팅 후기",)
     assert [s.role for s in cfg.shops] == ["추천", "대안"]
-    assert cfg.shops[0].price_won == 980000
+    assert cfg.shops[0].price_won == 870000
     assert cfg.shops[1].price_won is None
     assert cfg.items[0].registered == {"k1": "표시 이름"}
 
@@ -118,7 +118,7 @@ def test_save_and_load_state_round_trip(tmp_path: Path) -> None:
         url="https://example.com/1",
         published="2026-12-01",
         shop="gana",
-        price_won=980000,
+        price_won=870000,
         vat="별도",
         hours=(9, 18),
         ad=False,
@@ -155,3 +155,19 @@ def test_save_state_leaves_no_temp_files(tmp_path: Path) -> None:
     save_state(path, State())
     save_state(path, State(done={"틴팅": "2026-12-24"}))
     assert sorted(p.name for p in tmp_path.iterdir()) == ["state.json"]
+
+
+def test_load_config_naver_optional_and_checked(tmp_path: Path) -> None:
+    data = json.loads(json.dumps(VALID_CONFIG))
+    data["items"][0]["naver"] = {"1111": "지어낸 검색어"}
+    cfg = load_config(_write_config(tmp_path / "c.json", data))
+    assert cfg.items[0].naver == {"1111": "지어낸 검색어"}
+    assert load_config(_write_config(tmp_path / "d.json", VALID_CONFIG)).items[0].naver == {}
+
+
+@pytest.mark.parametrize("naver", [{"이름": "검색어"}, {"1111": ""}, ["1111"]])
+def test_load_config_bad_naver_raises(tmp_path: Path, naver: object) -> None:
+    data = json.loads(json.dumps(VALID_CONFIG))
+    data["items"][0]["naver"] = naver
+    with pytest.raises(ConfigError, match="naver"):
+        load_config(_write_config(tmp_path / "c.json", data))

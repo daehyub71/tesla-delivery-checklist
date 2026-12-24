@@ -10,7 +10,7 @@ from morning import mail
 from morning.mail import compose, load_env, send
 from morning.types import Change, Offer, Shop
 
-SHOP = Shop(id="gana", name="가나 틴팅", aliases=(), role="추천", price_won=980000)
+SHOP = Shop(id="gana", name="가나 틴팅", aliases=(), role="추천", price_won=870000)
 OFFER = Offer(
     key="shop-1:100",
     name="테스트 상품",
@@ -72,7 +72,7 @@ def test_compose_body_order_and_contents() -> None:
         body.index("수집 실패"),
     ]
     assert order == sorted(order)
-    assert "98만 원" in body
+    assert "87만 원" in body
     assert "125,600원" in body
     assert "최저가" in body
     assert "https://example.com/offer/1" in body

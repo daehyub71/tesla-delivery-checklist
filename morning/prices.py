@@ -6,7 +6,7 @@ import re
 import subprocess
 import tempfile
 import uuid
-from collections.abc import Sequence
+from collections.abc import Callable, Sequence
 from pathlib import Path
 from urllib.parse import parse_qs, urlsplit
 
@@ -162,26 +162,24 @@ def _row_count(raw: str) -> int:
     return sum(len(block.get("items", [])) for block in json.loads(raw))
 
 
-def fetch_offers(queries: Sequence[str], timeout: float | None = None) -> list[Offer]:
-    """ego-browser 로 검색을 돌려 상품 목록을 얻는다. 임시 폴더는 끝나면 지운다.
+def run_ego_script(build: Callable[[Path, str], str], limit: float, prefix: str) -> str:
+    """ego-browser nodejs 로 스크립트를 돌리고 결과 파일 내용을 돌려준다. 임시 폴더는 끝나면 지운다.
 
     Args:
-        queries: 검색어 목록.
-        timeout: 전체 제한 시간(초). 없으면 검색어 수에 맞춰 잡는다.
+        build: (결과 파일 경로, 작업 공간 이름) → 스크립트 문자열.
+        limit: 전체 제한 시간(초).
+        prefix: 작업 공간 이름 앞부분.
 
     Returns:
-        가격을 읽은 상품 목록.
+        스크립트가 쓴 결과 파일의 글.
 
     Raises:
-        PriceError: 실행 실패, 시간 초과, 결과 파일 없음, 상품 줄이 0개인 경우.
+        PriceError: 실행 실패, 시간 초과, 결과 파일 없음.
     """
-    if not queries:
-        raise PriceError("검색어가 없다")
-    limit = timeout if timeout is not None else 90 + 40 * len(queries)
-    space = f"tesla-prices-{uuid.uuid4().hex[:8]}"
+    space = f"{prefix}-{uuid.uuid4().hex[:8]}"
     with tempfile.TemporaryDirectory(prefix="prices-") as tmp:
         out = Path(tmp) / "prices.json"
-        script = build_script(queries, out, space)
+        script = build(out, space)
         try:
             proc = subprocess.run(
                 ["ego-browser", "nodejs"],
@@ -199,11 +197,36 @@ def fetch_offers(queries: Sequence[str], timeout: float | None = None) -> list[O
             raise PriceError(f"ego-browser 실패 (코드 {proc.returncode})")
         if not out.exists():
             raise PriceError("결과 파일이 없다")
-        raw = out.read_text(encoding="utf-8")
+        return out.read_text(encoding="utf-8")
+
+
+def row_count(raw: str) -> int:
+    """결과 JSON 의 상품 줄 수. 모양이 틀리면 PriceError."""
     try:
-        rows = _row_count(raw)
+        return sum(len(block.get("items", [])) for block in json.loads(raw))
     except (json.JSONDecodeError, AttributeError, TypeError) as exc:
         raise PriceError("결과 파일을 읽지 못했다") from exc
-    if rows == 0:
+
+
+def fetch_offers(queries: Sequence[str], timeout: float | None = None) -> list[Offer]:
+    """다나와 검색을 돌려 상품 목록을 얻는다.
+
+    Args:
+        queries: 검색어 목록.
+        timeout: 전체 제한 시간(초). 없으면 검색어 수에 맞춰 잡는다.
+
+    Returns:
+        가격을 읽은 상품 목록.
+
+    Raises:
+        PriceError: 실행 실패, 시간 초과, 결과 파일 없음, 상품 줄이 0개인 경우.
+    """
+    if not queries:
+        raise PriceError("검색어가 없다")
+    limit = timeout if timeout is not None else 90 + 40 * len(queries)
+    raw = run_ego_script(
+        lambda out, space: build_script(queries, out, space), limit, "tesla-prices"
+    )
+    if row_count(raw) == 0:
         raise PriceError("상품 줄이 0개")
     return parse_offers(raw)

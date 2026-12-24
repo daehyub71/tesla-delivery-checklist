@@ -16,6 +16,9 @@
 python3.13 -m venv venv && venv/bin/pip install -r requirements-dev.txt
 scripts/verify.sh                                  # 린트·타입·시험·개인 자료
 venv/bin/python -m scripts.check_private --history # 이력까지 검사
+venv/bin/python -m scripts.check_data              # 자료 형식·근거 (예시 + private/data)
+cd web && npm run dev                              # 예시 자료 화면
+cd web && npm run dev:mine                         # 실제 자료 화면 (out/ 은 커밋 금지)
 ```
 
 ## 규칙

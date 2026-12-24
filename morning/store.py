@@ -91,11 +91,18 @@ def _parse_item(raw: Any, index: int) -> Item:
         isinstance(k, str) and isinstance(v, str) for k, v in registered.items()
     ):
         raise ConfigError(f"{where}.registered 은(는) 글 사전이어야 합니다")
+    naver = raw.get("naver", {})
+    if not isinstance(naver, dict) or not all(
+        isinstance(k, str) and k.isdigit() and isinstance(v, str) and v.strip()
+        for k, v in naver.items()
+    ):
+        raise ConfigError(f"{where}.naver 은(는) 상품 번호(숫자): 검색어 사전이어야 합니다")
     return Item(
         id=_require_str(raw, "id", where),
         title=_require_str(raw, "title", where),
         queries=_require_str_list(raw, "queries", where),
         registered=dict(registered),
+        naver=dict(naver),
     )
 
 
@@ -191,17 +198,27 @@ def load_state(path: Path) -> State:
 
 
 def save_state(path: Path, state: State) -> None:
-    """state 를 같은 폴더의 임시 파일에 쓴 뒤 원자적으로 바꾼다.
+    """state 를 저장한다. 권한과 원자적 쓰기는 write_private_json 을 따른다.
 
     Args:
         path: state.json 경로.
         state: 저장할 상태.
     """
+    write_private_json(path, dataclasses.asdict(state))
+
+
+def write_private_json(path: Path, data: object) -> None:
+    """JSON 을 같은 폴더의 임시 파일에 쓴 뒤 원자적으로 바꾼다. 권한은 0600.
+
+    Args:
+        path: 쓸 파일 경로.
+        data: JSON 으로 바꿀 값.
+    """
     folder = path.parent
     folder.mkdir(parents=True, exist_ok=True)
     os.chmod(folder, FOLDER_MODE)
-    payload = json.dumps(dataclasses.asdict(state), ensure_ascii=False, indent=2)
-    fd, tmp_name = tempfile.mkstemp(dir=folder, prefix=".state-", suffix=".tmp")
+    payload = json.dumps(data, ensure_ascii=False, indent=2)
+    fd, tmp_name = tempfile.mkstemp(dir=folder, prefix=f".{path.stem}-", suffix=".tmp")
     try:
         os.fchmod(fd, FILE_MODE)
         with os.fdopen(fd, "w", encoding="utf-8") as handle:

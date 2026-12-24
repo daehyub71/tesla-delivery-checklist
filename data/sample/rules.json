@@ -1,0 +1,36 @@
+[
+ {
+  "id": "sample-rule-1",
+  "title": "예시 제도 1",
+  "now": "10만 원",
+  "next": "5만 원",
+  "status": "예고",
+  "note": "예시 설명",
+  "basisDate": "예시 기준",
+  "effective": "예시 날짜",
+  "sources": [
+   {
+    "name": "예시 안내",
+    "url": "https://example.com/guide",
+    "checkedAt": "2026-01-05"
+   }
+  ]
+ },
+ {
+  "id": "sample-rule-2",
+  "title": "예시 제도 2",
+  "now": "20만 원",
+  "next": "15만 원",
+  "status": "확정",
+  "note": "예시 설명",
+  "basisDate": "예시 기준",
+  "effective": "예시 날짜",
+  "sources": [
+   {
+    "name": "예시 안내",
+    "url": "https://example.com/guide",
+    "checkedAt": "2026-01-05"
+   }
+  ]
+ }
+]

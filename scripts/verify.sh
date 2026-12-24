@@ -12,6 +12,7 @@ step() {
 step ruff venv/bin/ruff check .
 step mypy venv/bin/mypy
 step pytest venv/bin/pytest -q
+step data venv/bin/python -m scripts.check_data
 step private venv/bin/python -m scripts.check_private
 [ -f web/package.json ] && step web npm --prefix web run verify
 exit $fail

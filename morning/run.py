@@ -6,20 +6,23 @@
 import argparse
 import fcntl
 import sys
-from collections.abc import Iterator, Sequence
+from collections.abc import Callable, Iterator, Sequence
 from contextlib import contextmanager
-from datetime import date
+from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
 
 from morning.collect import CollectError, collect
 from morning.compare import item_changes, pick_list, tint_changes, today_prices
 from morning.facts import to_fact
+from morning.latest import build_latest, change_row, load_previous, merge_changes
 from morning.mail import compose, load_env, send
+from morning.mark import TINT_KEY as TINT
+from morning.naver_prices import fetch_naver
 from morning.prices import PriceError, fetch_offers
-from morning.store import home, load_config, load_state, save_state
-from morning.types import Change, Config, Offer, Source, State
+from morning.store import home, load_config, load_state, save_state, write_private_json
+from morning.types import Change, Config, Item, Offer, Source, State
 
-TINT = "틴팅"
+KST = timezone(timedelta(hours=9))
 FAIL_DAYS = 2
 READ_TRIES = 3  # 이만큼 못 읽은 글은 더 고르지 않는다
 
@@ -74,6 +77,29 @@ def _reviews(config: Config, state: State, today: str) -> list[Change]:
 ItemList = tuple[str, Sequence[tuple[str, Offer, bool]]]
 
 
+def _read_sources(item: Item) -> tuple[list[Offer], list[Exception], bool]:
+    """다나와와 네이버에서 물건 가격을 읽는다. 한쪽이 실패해도 다른 쪽 값은 살린다.
+
+    Returns:
+        (읽은 상품, 실패 오류 목록, 한쪽이라도 읽었는가).
+    """
+    offers: list[Offer] = []
+    errors: list[Exception] = []
+    any_ok = False
+    readers: list[tuple[str, Callable[[], list[Offer]]]] = [
+        ("다나와", lambda: fetch_offers(item.queries)),
+    ]
+    if item.naver:
+        readers.append(("네이버", lambda: fetch_naver(item.naver)))
+    for _, read in readers:
+        try:
+            offers += read()
+            any_ok = True
+        except Exception as error:  # 어떤 오류든 이 물건의 이번 읽기 실패로 센다
+            errors.append(error)
+    return offers, errors, any_ok
+
+
 def _items(
     config: Config, state: State, today: str
 ) -> tuple[list[Change], list[ItemList], list[Exception]]:
@@ -84,15 +110,17 @@ def _items(
     for item in config.items:
         if item.id in state.done:
             continue
-        try:
-            offers = fetch_offers(item.queries)
-        except Exception as error:
-            errors.append(error)
+        offers, read_errors, any_ok = _read_sources(item)
+        errors += read_errors
+        if not any_ok:
             continue
         prices = today_prices(item, offers)
         if item.registered and not prices:
             errors.append(PriceError(f"{item.id}: 등록한 상품이 하나도 보이지 않는다"))
             continue
+        lost = [key for key in item.registered if key not in prices]
+        if lost and not read_errors:  # 조용히 빠지면 옛 값이 남은 줄 모른다
+            errors.append(PriceError(f"{item.id}: 등록한 상품 {len(lost)}개를 읽지 못했다"))
         history = state.prices.setdefault(item.id, {})
         before = {day: old for day, old in history.items() if day < today}
         changes += item_changes(item, before, offers, today)
@@ -109,10 +137,30 @@ def _forget_today(state: State, changes: Sequence[Change], today: str) -> None:
             history.pop(today, None)
 
 
+def _write_latest(
+    folder: Path,
+    today: str,
+    state: State,
+    found: Sequence[Change],
+    prices: dict[str, dict[str, int]],
+    active: Sequence[Source],
+) -> None:
+    """화면용 latest.json. 실패해도 메일과 기록에는 영향을 주지 않는다."""
+    path = folder / "latest.json"
+    try:
+        rows = [change_row(change, today) for change in found]
+        changes = merge_changes(load_previous(path), rows, today, state.done)
+        payload = build_latest(datetime.now(KST), state.last_ok, prices, changes, active)
+        write_private_json(path, payload)
+    except Exception as error:
+        print(f"latest.json 을 쓰지 못했습니다: {type(error).__name__}", file=sys.stderr)
+
+
 def _work(folder: Path, today: str, dry_run: bool) -> int:
     config, state = load_config(folder / "config.json"), load_state(folder / "state.json")
     changes: list[Change] = []
     lists: list[ItemList] = []
+    read_today: dict[str, dict[str, int]] = {}
     broken = False
     if TINT not in state.done:
         try:
@@ -126,6 +174,12 @@ def _work(folder: Path, today: str, dry_run: bool) -> int:
     if shopping:
         found, lists, errors = _items(config, state, today)
         changes += found
+        # 오늘 읽은 값은 메일 실패로 기록에서 빼기 전에 잡아 둔다
+        read_today = {
+            item.id: state.prices[item.id][today]
+            for item in config.items
+            if today in state.prices.get(item.id, {})
+        }
         for problem in errors:
             _log("가격", problem)
         if errors:
@@ -134,6 +188,7 @@ def _work(folder: Path, today: str, dry_run: bool) -> int:
         else:
             _ok(state, "가격", today)
 
+    found = list(changes)
     changes = [change for change in changes if change.id not in state.sent]
     sources: list[tuple[Source, bool]] = [("후기", TINT not in state.done), ("가격", shopping)]
     late: list[Source] = [
@@ -167,6 +222,7 @@ def _work(folder: Path, today: str, dry_run: bool) -> int:
     # 실행하는 동안 손으로 남긴 완료 표시를 덮어쓰지 않는다
     state.done = load_state(folder / "state.json").done
     save_state(folder / "state.json", state)
+    _write_latest(folder, today, state, found, read_today, [s for s, on in sources if on])
     return int(broken)
 
 

@@ -274,7 +274,7 @@ def test_mat_candidate_cheaper_full_set() -> None:
     assert [c.kind for c in changes] == ["새 후보"]
     assert changes[0].id == "item:후보:mat:k9"
     assert changes[0].url == "https://example.com/9"
-    assert "구성을 확인한 뒤 등록하세요" in changes[0].text
+    assert "구성은 아직 확인하지 않았습니다" in changes[0].text
 
 
 def test_mat_candidate_must_be_cheaper_than_today_registered() -> None:

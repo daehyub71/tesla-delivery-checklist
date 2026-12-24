@@ -1,0 +1,118 @@
+/** 화면이 쓰는 자료 형식. 파일 검사는 scripts/check_data.py 가 한다. */
+
+export const STAGES = [
+  "계약 직후",
+  "차량 배정",
+  "인도 준비",
+  "결제·보험·등록",
+  "인도 당일",
+  "첫 주",
+  "첫 달",
+  "1년",
+] as const;
+export type Stage = (typeof STAGES)[number];
+
+export type Source = { name: string; url: string; checkedAt: string };
+export type DateKey = "contract" | "expected" | "delivered";
+export type Part = "외관" | "실내" | "서류";
+
+export type Profile = {
+  contract: string;
+  trim: "RWD" | "Long Range";
+  tradeIn: "yes" | "no" | "undecided";
+  charging: ("home" | "work" | "public")[];
+  subsidy: "yes" | "no";
+};
+
+export type Item = {
+  id: string;
+  stage: Stage;
+  title: string;
+  why: string;
+  how: string[];
+  prepare?: string[];
+  importance: "필수" | "권장";
+  basis: "공식" | "차주 경험";
+  due?: { base: DateKey; days: number };
+  /** 모든 조건이 맞아야 보인다. 값 중 하나라도 맞으면 그 조건은 맞은 것이다. */
+  conditions?: { trim?: string[]; tradeIn?: string[]; charging?: string[]; subsidy?: string[] };
+  /** 인도 당일 화면에서 이상/정상으로 확인하는 항목 */
+  inspect?: { part: Part; order: number; look: string };
+  /** 추천 화면으로 이어진다: "tint" 또는 물건 id */
+  link?: string;
+  sources: Source[];
+};
+
+export type Rule = {
+  id: string;
+  title: string;
+  now: string;
+  next: string;
+  status: "확정" | "예고";
+  note: string;
+  basisDate: string;
+  effective: string;
+  sources: Source[];
+};
+
+export type Option = {
+  id: string;
+  name: string;
+  priceWon: number;
+  reviews: number;
+  rating: number;
+  verdict: string;
+  note: string;
+  source: Source;
+};
+
+export type Picks = {
+  checkedAt: string;
+  tint: {
+    id: string;
+    name: string;
+    /** 거리를 재는 기준: 「인도 장소에서」 */
+    area: string;
+    distance: string;
+    priceWon: number;
+    time: string;
+    reasons: string[];
+    caution: string;
+    ask: string;
+    backup: { id: string; name: string; priceWon: number; note: string };
+    sources: Source[];
+  };
+  items: { id: string; title: string; must: string; options: Option[] }[];
+  extra: { title: string; priceWon: number; note: string };
+};
+
+/** 아침 작업의 마지막 결과 */
+export type Morning = {
+  ranAt: string;
+  /** 아직 지켜보는 갈래. 예약하거나 산 것은 빠진다 */
+  active: ("후기" | "가격")[];
+  lastOk: { 후기?: string; 가격?: string };
+  /** prices[물건 id][상품 id] = 배송비 포함 가격 */
+  prices: Record<string, Record<string, number>>;
+  changes: { id: string; kind: "가격" | "최저가" | "추천 바꾸기" | "새 후보"; text: string; url: string; day: string }[];
+};
+
+export type Mark = "이상" | "정상";
+
+/** 내 기록. M3 에서는 이 브라우저에만 저장한다. */
+export type Records = {
+  dates: Partial<Record<DateKey, string>>;
+  checks: Record<string, string>; // 항목 id -> 완료 시각(ISO)
+  marks: Record<string, Mark>;
+  bought: Record<string, string>; // 물건 id -> 산 상품 id
+  tintBooked: boolean;
+  answers: Record<string, "그대로" | "바꾸기">; // Change.id -> 답
+};
+export const EMPTY_RECORDS: Records = {
+  dates: {},
+  checks: {},
+  marks: {},
+  bought: {},
+  tintBooked: false,
+  answers: {},
+};

@@ -1,6 +1,7 @@
 """아침 작업 전체 흐름 시험. 브라우저와 메일은 가짜로 바꾼다. 값은 모두 지어냈다."""
 
 import json
+import re
 from pathlib import Path
 from typing import Any
 
@@ -43,6 +44,13 @@ class World:
         self.mails: list[tuple[str, str]] = []
         self.mail_ok = True
         self.calls: list[str] = []
+        self.naver: list[Offer] | None = None
+
+    def fetch_naver(self, *args: Any, **kwargs: Any) -> list[Offer]:
+        self.calls.append("네이버")
+        if self.naver is None:
+            raise PriceError("x")
+        return self.naver
 
     def collect(self, *args: Any, **kwargs: Any) -> list[Post]:
         self.calls.append("후기")
@@ -245,3 +253,139 @@ def test_run_done_source_does_not_report_old_failure(world: World) -> None:
     world.mail_ok = True
     _day(4)
     assert world.mails == []
+
+
+# ---- 네이버 가격 · latest.json ----
+
+NAVER_ITEM = {
+    "id": "mat",
+    "title": "매트",
+    "queries": ["매트"],
+    "registered": {"naver:1111": "매트 하나"},
+    "naver": {"1111": "지어낸 검색어"},
+}
+
+
+def _naver_offer(price: int) -> Offer:
+    return Offer("naver:1111", FULL, price, 0, False, "https://search.naver.com/x?nv_mid=1111")
+
+
+@pytest.fixture
+def naver_world(world: World, tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> World:
+    config = {**CONFIG, "items": [NAVER_ITEM]}
+    (tmp_path / "config.json").write_text(json.dumps(config, ensure_ascii=False), encoding="utf-8")
+    world.naver = [_naver_offer(80_000)]
+    monkeypatch.setattr(run, "fetch_naver", world.fetch_naver)
+    world.offers = []  # 다나와에는 등록 상품이 없다
+    return world
+
+
+def _latest(tmp_path: Path) -> dict[str, Any]:
+    return json.loads((tmp_path / "latest.json").read_text(encoding="utf-8"))
+
+
+def test_run_naver_value_is_compared_and_mailed(naver_world: World, tmp_path: Path) -> None:
+    _day(2)
+    naver_world.naver = [_naver_offer(70_000)]
+    _day(3)
+    assert len(naver_world.mails) == 1 and "매트 하나" in naver_world.mails[0][1]
+    assert _latest(tmp_path)["prices"] == {"mat": {"naver:1111": 70_000}}
+
+
+def test_run_danawa_fails_naver_value_still_saved(
+    naver_world: World, tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    naver_world.offers = None
+    assert _day(2) == 1
+    state = load_state(tmp_path / "state.json")
+    assert state.prices["mat"]["2027-01-02"] == {"naver:1111": 80_000}
+    assert "가격 읽기 실패" not in capsys.readouterr().out
+    assert _latest(tmp_path)["prices"] == {"mat": {"naver:1111": 80_000}}
+
+
+def test_run_naver_fails_danawa_value_still_saved(naver_world: World, tmp_path: Path) -> None:
+    naver_world.naver = None
+    naver_world.offers = [Offer("naver:1111", FULL, 60_000, 0, False, "https://example.com/d")]
+    assert _day(2) == 1
+    state = load_state(tmp_path / "state.json")
+    assert state.prices["mat"]["2027-01-02"] == {"naver:1111": 60_000}
+
+
+def test_run_both_fail_is_error_without_extra_item_error(naver_world: World) -> None:
+    naver_world.offers, naver_world.naver = None, None
+    assert _day(2) == 1
+    assert naver_world.mails == []
+
+
+def test_run_writes_latest_json(naver_world: World, tmp_path: Path) -> None:
+    _day(2)
+    naver_world.naver = [_naver_offer(70_000)]
+    _day(3)
+    data = _latest(tmp_path)
+    assert set(data) == {"ranAt", "active", "lastOk", "prices", "changes"}
+    assert re.fullmatch(r"\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\+09:00", data["ranAt"])
+    assert data["lastOk"]["가격"] == "2027-01-03"
+    assert data["prices"] == {"mat": {"naver:1111": 70_000}}
+    (change,) = data["changes"]
+    assert change["kind"] == "최저가" and change["day"] == "2027-01-03"
+    assert set(change) == {"id", "kind", "text", "url", "day"}
+
+
+def test_run_latest_written_even_when_mail_fails(naver_world: World, tmp_path: Path) -> None:
+    _day(2)
+    naver_world.naver, naver_world.mail_ok = [_naver_offer(70_000)], False
+    assert _day(3) == 1
+    data = _latest(tmp_path)
+    assert len(data["changes"]) == 1
+    assert data["prices"] == {"mat": {"naver:1111": 70_000}}
+
+
+def test_run_dry_run_writes_no_latest(naver_world: World, tmp_path: Path) -> None:
+    _day(2, "--dry-run")
+    assert not (tmp_path / "latest.json").exists()
+
+
+def test_run_latest_write_failure_does_not_block_mail(
+    naver_world: World, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    def fail(*args: Any, **kwargs: Any) -> None:
+        raise OSError("디스크")
+
+    _day(2)
+    naver_world.naver = [_naver_offer(70_000)]
+    monkeypatch.setattr(run, "write_private_json", fail)
+    assert _day(3) == 0
+    assert len(naver_world.mails) == 1
+    assert "매트 하나" in naver_world.mails[0][1]
+    assert load_state(tmp_path / "state.json").sent
+
+
+def test_run_broken_previous_latest_is_treated_as_empty(naver_world: World, tmp_path: Path) -> None:
+    (tmp_path / "latest.json").write_text("{깨짐", encoding="utf-8")
+    assert _day(2) == 0
+    assert _latest(tmp_path)["changes"] == []
+
+
+def test_run_latest_keeps_recent_changes_and_drops_done(naver_world: World, tmp_path: Path) -> None:
+    day = "2027-01-18"
+    old = {"id": "item:최저가:mat:old", "kind": "최저가", "text": "옛", "url": "", "day": day}
+    done = {"id": "item:최저가:cable:x", "kind": "최저가", "text": "선", "url": "", "day": day}
+    (tmp_path / "latest.json").write_text(
+        json.dumps({"changes": [old, done]}, ensure_ascii=False), encoding="utf-8"
+    )
+    done_state = {"done": {"cable": "2027-01-10"}}
+    (tmp_path / "state.json").write_text(json.dumps(done_state), encoding="utf-8")
+    _day(20)
+    ids = [c["id"] for c in _latest(tmp_path)["changes"]]
+    assert ids == ["item:최저가:mat:old"]
+
+
+def test_run_counts_one_missing_registered_offer_as_failure(
+    naver_world: World, tmp_path: Path
+) -> None:
+    config = json.loads((tmp_path / "config.json").read_text(encoding="utf-8"))
+    config["items"][0]["registered"]["naver:2222"] = "매트 둘"
+    (tmp_path / "config.json").write_text(json.dumps(config, ensure_ascii=False), encoding="utf-8")
+    assert _day(2) == 1
+    assert _latest(tmp_path)["prices"] == {"mat": {"naver:1111": 80_000}}
+    assert "가격" not in _latest(tmp_path)["lastOk"]

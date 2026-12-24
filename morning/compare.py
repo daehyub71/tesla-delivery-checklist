@@ -226,7 +226,7 @@ def item_changes(
                 Change(
                     id=f"item:후보:{item.id}:{best.key}",
                     kind="새 후보",
-                    text=f"{best.name}: {_won(best.total_won)}, 구성을 확인한 뒤 등록하세요",
+                    text=f"{best.name}: {_won(best.total_won)}, 구성은 아직 확인하지 않았습니다",
                     url=best.url,
                 )
             )

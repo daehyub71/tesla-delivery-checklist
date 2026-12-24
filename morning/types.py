@@ -69,6 +69,7 @@ class Item:
     title: str
     queries: tuple[str, ...]
     registered: dict[str, str] = field(default_factory=dict)
+    naver: dict[str, str] = field(default_factory=dict)  # 네이버 nv_mid -> 검색어
 
 
 @dataclass(frozen=True)

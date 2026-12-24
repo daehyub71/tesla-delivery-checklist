@@ -1,0 +1,403 @@
+[
+ {
+  "id": "sample-contract",
+  "stage": "계약 직후",
+  "title": "예시: 계약서 읽기",
+  "why": "예시 이유입니다.",
+  "how": [
+   "첫 쪽 읽기",
+   "궁금한 점 적기"
+  ],
+  "importance": "필수",
+  "basis": "공식",
+  "sources": [
+   {
+    "name": "예시 안내",
+    "url": "https://example.com/guide",
+    "checkedAt": "2026-01-05"
+   }
+  ],
+  "due": {
+   "base": "contract",
+   "days": 7
+  }
+ },
+ {
+  "id": "sample-old-car",
+  "stage": "계약 직후",
+  "title": "예시: 타던 차 정하기",
+  "why": "예시 이유입니다.",
+  "how": [
+   "견적 두 곳 비교하기"
+  ],
+  "importance": "필수",
+  "basis": "공식",
+  "sources": [
+   {
+    "name": "예시 안내",
+    "url": "https://example.com/guide",
+    "checkedAt": "2026-01-05"
+   }
+  ],
+  "due": {
+   "base": "contract",
+   "days": 14
+  },
+  "conditions": {
+   "tradeIn": [
+    "yes",
+    "undecided"
+   ]
+  }
+ },
+ {
+  "id": "sample-date",
+  "stage": "차량 배정",
+  "title": "예시: 날짜 확인하기",
+  "why": "예시 이유입니다.",
+  "how": [
+   "계정에서 날짜 보기"
+  ],
+  "importance": "필수",
+  "basis": "공식",
+  "sources": [
+   {
+    "name": "예시 안내",
+    "url": "https://example.com/guide",
+    "checkedAt": "2026-01-05"
+   }
+  ]
+ },
+ {
+  "id": "sample-film",
+  "stage": "인도 준비",
+  "title": "예시: 필름 예약하기",
+  "why": "예시 이유입니다.",
+  "how": [
+   "전화하기"
+  ],
+  "importance": "권장",
+  "basis": "차주 경험",
+  "sources": [
+   {
+    "name": "예시 안내",
+    "url": "https://example.com/guide",
+    "checkedAt": "2026-01-05"
+   }
+  ],
+  "due": {
+   "base": "expected",
+   "days": -14
+  },
+  "link": "tint"
+ },
+ {
+  "id": "sample-mat",
+  "stage": "인도 준비",
+  "title": "예시: 매트 주문하기",
+  "why": "예시 이유입니다.",
+  "how": [
+   "목록에서 고르기"
+  ],
+  "importance": "권장",
+  "basis": "차주 경험",
+  "sources": [
+   {
+    "name": "예시 안내",
+    "url": "https://example.com/guide",
+    "checkedAt": "2026-01-05"
+   }
+  ],
+  "due": {
+   "base": "expected",
+   "days": -7
+  },
+  "link": "mat"
+ },
+ {
+  "id": "sample-cover",
+  "stage": "결제·보험·등록",
+  "title": "예시: 보험 들기",
+  "why": "예시 이유입니다.",
+  "how": [
+   "견적 비교하기"
+  ],
+  "importance": "필수",
+  "basis": "공식",
+  "sources": [
+   {
+    "name": "예시 안내",
+    "url": "https://example.com/guide",
+    "checkedAt": "2026-01-05"
+   }
+  ],
+  "due": {
+   "base": "expected",
+   "days": -3
+  },
+  "prepare": [
+   "신분증"
+  ]
+ },
+ {
+  "id": "sample-out-1",
+  "stage": "인도 당일",
+  "title": "예시: 앞쪽",
+  "why": "예시 이유입니다.",
+  "how": [
+   "밝은 곳에서 보기"
+  ],
+  "importance": "필수",
+  "basis": "차주 경험",
+  "sources": [
+   {
+    "name": "예시 안내",
+    "url": "https://example.com/guide",
+    "checkedAt": "2026-01-05"
+   }
+  ],
+  "due": {
+   "base": "delivered",
+   "days": 0
+  },
+  "inspect": {
+   "part": "외관",
+   "order": 1,
+   "look": "흠과 틈"
+  }
+ },
+ {
+  "id": "sample-out-2",
+  "stage": "인도 당일",
+  "title": "예시: 유리",
+  "why": "예시 이유입니다.",
+  "how": [
+   "밝은 곳에서 보기"
+  ],
+  "importance": "필수",
+  "basis": "차주 경험",
+  "sources": [
+   {
+    "name": "예시 안내",
+    "url": "https://example.com/guide",
+    "checkedAt": "2026-01-05"
+   }
+  ],
+  "due": {
+   "base": "delivered",
+   "days": 0
+  },
+  "inspect": {
+   "part": "외관",
+   "order": 2,
+   "look": "금과 찍힘"
+  }
+ },
+ {
+  "id": "sample-out-3",
+  "stage": "인도 당일",
+  "title": "예시: 왼쪽 문",
+  "why": "예시 이유입니다.",
+  "how": [
+   "밝은 곳에서 보기"
+  ],
+  "importance": "필수",
+  "basis": "차주 경험",
+  "sources": [
+   {
+    "name": "예시 안내",
+    "url": "https://example.com/guide",
+    "checkedAt": "2026-01-05"
+   }
+  ],
+  "due": {
+   "base": "delivered",
+   "days": 0
+  },
+  "inspect": {
+   "part": "외관",
+   "order": 3,
+   "look": "단차와 긁힘"
+  }
+ },
+ {
+  "id": "sample-out-4",
+  "stage": "인도 당일",
+  "title": "예시: 오른쪽 문",
+  "why": "예시 이유입니다.",
+  "how": [
+   "밝은 곳에서 보기"
+  ],
+  "importance": "필수",
+  "basis": "차주 경험",
+  "sources": [
+   {
+    "name": "예시 안내",
+    "url": "https://example.com/guide",
+    "checkedAt": "2026-01-05"
+   }
+  ],
+  "due": {
+   "base": "delivered",
+   "days": 0
+  },
+  "inspect": {
+   "part": "외관",
+   "order": 4,
+   "look": "단차와 긁힘"
+  }
+ },
+ {
+  "id": "sample-out-5",
+  "stage": "인도 당일",
+  "title": "예시: 뒤쪽",
+  "why": "예시 이유입니다.",
+  "how": [
+   "밝은 곳에서 보기"
+  ],
+  "importance": "필수",
+  "basis": "차주 경험",
+  "sources": [
+   {
+    "name": "예시 안내",
+    "url": "https://example.com/guide",
+    "checkedAt": "2026-01-05"
+   }
+  ],
+  "due": {
+   "base": "delivered",
+   "days": 0
+  },
+  "inspect": {
+   "part": "외관",
+   "order": 5,
+   "look": "여닫힘"
+  }
+ },
+ {
+  "id": "sample-in-1",
+  "stage": "인도 당일",
+  "title": "예시: 화면",
+  "why": "예시 이유입니다.",
+  "how": [
+   "켜 보기"
+  ],
+  "importance": "필수",
+  "basis": "공식",
+  "sources": [
+   {
+    "name": "예시 안내",
+    "url": "https://example.com/guide",
+    "checkedAt": "2026-01-05"
+   }
+  ],
+  "due": {
+   "base": "delivered",
+   "days": 0
+  },
+  "inspect": {
+   "part": "실내",
+   "order": 1,
+   "look": "터치"
+  }
+ },
+ {
+  "id": "sample-doc-1",
+  "stage": "인도 당일",
+  "title": "예시: 서류 맞추기",
+  "why": "예시 이유입니다.",
+  "how": [
+   "번호 견주기"
+  ],
+  "importance": "필수",
+  "basis": "공식",
+  "sources": [
+   {
+    "name": "예시 안내",
+    "url": "https://example.com/guide",
+    "checkedAt": "2026-01-05"
+   }
+  ],
+  "due": {
+   "base": "delivered",
+   "days": 0
+  },
+  "inspect": {
+   "part": "서류",
+   "order": 1,
+   "look": "번호"
+  }
+ },
+ {
+  "id": "sample-week",
+  "stage": "첫 주",
+  "title": "예시: 충전해 보기",
+  "why": "예시 이유입니다.",
+  "how": [
+   "한 번 꽂아 보기"
+  ],
+  "importance": "필수",
+  "basis": "공식",
+  "sources": [
+   {
+    "name": "예시 안내",
+    "url": "https://example.com/guide",
+    "checkedAt": "2026-01-05"
+   }
+  ],
+  "due": {
+   "base": "delivered",
+   "days": 3
+  },
+  "conditions": {
+   "charging": [
+    "home",
+    "work"
+   ]
+  }
+ },
+ {
+  "id": "sample-month",
+  "stage": "첫 달",
+  "title": "예시: 공기압 보기",
+  "why": "예시 이유입니다.",
+  "how": [
+   "라벨과 견주기"
+  ],
+  "importance": "권장",
+  "basis": "공식",
+  "sources": [
+   {
+    "name": "예시 안내",
+    "url": "https://example.com/guide",
+    "checkedAt": "2026-01-05"
+   }
+  ],
+  "due": {
+   "base": "delivered",
+   "days": 30
+  }
+ },
+ {
+  "id": "sample-year",
+  "stage": "1년",
+  "title": "예시: 정비 기록 모으기",
+  "why": "예시 이유입니다.",
+  "how": [
+   "내역서 모으기"
+  ],
+  "importance": "필수",
+  "basis": "공식",
+  "sources": [
+   {
+    "name": "예시 안내",
+    "url": "https://example.com/guide",
+    "checkedAt": "2026-01-05"
+   }
+  ],
+  "due": {
+   "base": "delivered",
+   "days": 330
+  }
+ }
+]

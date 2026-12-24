@@ -28,3 +28,8 @@ node_modules/
 out/
 .wrangler/
 .DS_Store
+
+# 빌드 때 복사하는 자료 (실제 자료일 수 있음)
+web/generated/
+web/next-env.d.ts
+*.tsbuildinfo
