@@ -7,7 +7,7 @@ from pathlib import Path
 import pytest
 
 from morning.store import ConfigError, StateError, home, load_config, load_state, save_state
-from morning.types import Fact, State
+from morning.types import Fact, Sighting, State
 
 VALID_CONFIG = {
     "review_queries": ["가나 틴팅 후기"],
@@ -171,3 +171,92 @@ def test_load_config_bad_naver_raises(tmp_path: Path, naver: object) -> None:
     data["items"][0]["naver"] = naver
     with pytest.raises(ConfigError, match="naver"):
         load_config(_write_config(tmp_path / "c.json", data))
+
+
+def _config_with(**extra: object) -> dict[str, object]:
+    return {**VALID_CONFIG, **extra}
+
+
+def _topic(**kw: object) -> dict[str, object]:
+    base: dict[str, object] = {
+        "id": "t1",
+        "title": "지어낸 제도",
+        "query": "지어낸 제도",
+        "must": [["지어낸"], ["공고", "접수"]],
+        "skip": ["폐지"],
+    }
+    base.update(kw)
+    return base
+
+
+def test_config_reads_topics_and_tint_areas(tmp_path: Path) -> None:
+    path = tmp_path / "config.json"
+    data = _config_with(topics=[_topic()], tint_areas=["서울", "경기"])
+    path.write_text(json.dumps(data), encoding="utf-8")
+    config = load_config(path)
+    (topic,) = config.topics
+    assert topic.must == (("지어낸",), ("공고", "접수"))
+    assert topic.skip == ("폐지",)
+    assert config.tint_areas == ("서울", "경기")
+
+
+def test_config_topics_and_areas_are_optional(tmp_path: Path) -> None:
+    path = tmp_path / "config.json"
+    path.write_text(json.dumps(VALID_CONFIG), encoding="utf-8")
+    config = load_config(path)
+    assert config.topics == () and config.tint_areas == ()
+
+
+def test_config_rejects_duplicate_topic_ids(tmp_path: Path) -> None:
+    path = tmp_path / "config.json"
+    data = _config_with(topics=[_topic(), _topic()])
+    path.write_text(json.dumps(data), encoding="utf-8")
+    with pytest.raises(ConfigError):
+        load_config(path)
+
+
+def test_config_rejects_empty_must(tmp_path: Path) -> None:
+    path = tmp_path / "config.json"
+    path.write_text(json.dumps(_config_with(topics=[_topic(must=[])])), encoding="utf-8")
+    with pytest.raises(ConfigError):
+        load_config(path)
+    path.write_text(json.dumps(_config_with(topics=[_topic(must=[[]])])), encoding="utf-8")
+    with pytest.raises(ConfigError):
+        load_config(path)
+
+
+def test_config_rejects_bad_tint_areas(tmp_path: Path) -> None:
+    path = tmp_path / "config.json"
+    path.write_text(json.dumps(_config_with(tint_areas="서울")), encoding="utf-8")
+    with pytest.raises(ConfigError):
+        load_config(path)
+
+
+def test_state_sightings_round_trip(tmp_path: Path) -> None:
+    path = tmp_path / "state.json"
+    sighting = Sighting(
+        url="https://example.com/1",
+        author="abcd",
+        name="가나 틴팅",
+        published="2027-01-01",
+        ad=False,
+        complaint=False,
+    )
+    save_state(path, State(sightings=[sighting]))
+    assert load_state(path).sightings == [sighting]
+
+
+def test_state_without_sightings_reads_as_empty(tmp_path: Path) -> None:
+    path = tmp_path / "state.json"
+    path.write_text(json.dumps({"seen_urls": []}), encoding="utf-8")
+    assert load_state(path).sightings == []
+
+
+def test_config_topic_every_days(tmp_path: Path) -> None:
+    path = tmp_path / "config.json"
+    path.write_text(json.dumps(_config_with(topics=[_topic(every_days=7)])), encoding="utf-8")
+    assert load_config(path).topics[0].every_days == 7
+    for bad in (0, 32, "7", True):
+        path.write_text(json.dumps(_config_with(topics=[_topic(every_days=bad)])), encoding="utf-8")
+        with pytest.raises(ConfigError):
+            load_config(path)

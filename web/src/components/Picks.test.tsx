@@ -1,4 +1,4 @@
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { Picks } from "@/components/Picks";
 import type { Morning, Picks as PicksData } from "@/lib/types";
@@ -114,22 +114,24 @@ describe("Picks", () => {
   });
 
   it("샀어요를 누르면 샀습니다 한 줄로 접히고 취소로 되돌린다", () => {
-    render(<Picks picks={PICKS} morning={MORNING} today={TODAY} />);
-    const buyButtons = screen.getAllByRole("button", { name: "샀어요" });
+    // 물건이 여럿이므로 시험은 첫 물건(mat) 안에서만 본다
+    const { container } = render(<Picks picks={PICKS} morning={MORNING} today={TODAY} />);
+    const mat = within(container.querySelector("#mat") as HTMLElement);
+    const buyButtons = mat.getAllByRole("button", { name: "샀어요" });
     const optionCount = PICKS.items[0].options.length;
     expect(buyButtons).toHaveLength(optionCount);
 
     fireEvent.click(buyButtons[0]);
     expect(screen.getByText(`${PICKS.items[0].title} 샀습니다`)).toBeInTheDocument();
-    expect(screen.queryAllByRole("button", { name: "샀어요" })).toHaveLength(0);
+    expect(mat.queryAllByRole("button", { name: "샀어요" })).toHaveLength(0);
 
-    fireEvent.click(screen.getByRole("button", { name: "취소" }));
-    expect(screen.getAllByRole("button", { name: "샀어요" })).toHaveLength(optionCount);
+    fireEvent.click(mat.getByRole("button", { name: "취소" }));
+    expect(mat.getAllByRole("button", { name: "샀어요" })).toHaveLength(optionCount);
   });
 
   it("최저가 표시는 하나만 있고 사러 가기 링크는 새 창으로 연다", () => {
-    render(<Picks picks={PICKS} morning={MORNING} today={TODAY} />);
-    expect(screen.getAllByText("최저가")).toHaveLength(1);
+    const { container } = render(<Picks picks={PICKS} morning={MORNING} today={TODAY} />);
+    expect(within(container.querySelector("#mat") as HTMLElement).getAllByText("최저가")).toHaveLength(1);
 
     const link = screen.getAllByRole("link", { name: "사러 가기" })[0];
     expect(link).toHaveAttribute("target", "_blank");
@@ -145,5 +147,31 @@ describe("Picks", () => {
   it("상품 사진이 있는 상품에만 사진을 붙인다", () => {
     const { container } = render(<Picks picks={PICKS} morning={MORNING} today={TODAY} />);
     expect(container.querySelectorAll('li img[src="/item/mat.webp"]')).toHaveLength(2);
+  });
+
+  it("새 업체와 제도 변화에는 https 주소면 자세히 보기 링크를 새 창으로 연다", () => {
+    const news: Morning = {
+      ...MORNING,
+      changes: [
+        { id: "k1", kind: "새 업체", text: "샘플 새 업체", url: "https://example.com/new", day: TODAY },
+        { id: "k2", kind: "제도", text: "샘플 제도 바뀜", url: "https://example.com/rule", day: TODAY },
+        { id: "k3", kind: "제도", text: "샘플 제도 나쁜 주소", url: "http://example.com/rule", day: TODAY },
+        { id: "k4", kind: "가격", text: "샘플 가격", url: "https://example.com/price", day: TODAY },
+      ],
+    };
+    render(<Picks picks={PICKS} morning={news} today={TODAY} />);
+    const links = screen.getAllByRole("link", { name: "자세히 보기" });
+    expect(links.map((a) => a.getAttribute("href"))).toEqual(["https://example.com/new", "https://example.com/rule"]);
+    expect(links[0]).toHaveAttribute("target", "_blank");
+    expect(links[0]).toHaveAttribute("rel", expect.stringContaining("noreferrer"));
+  });
+
+  it("살 것 구역을 물건 목록 위에 단계별로 보인다", () => {
+    render(<Picks picks={PICKS} morning={MORNING} today={TODAY} />);
+    const heading = screen.getByRole("heading", { level: 2, name: "살 것" });
+    const firstItem = screen.getByRole("heading", { level: 2, name: `${PICKS.items[0].title} 고르기` });
+    expect(heading.compareDocumentPosition(firstItem) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    const groups = within(heading.closest("section") as HTMLElement).getAllByRole("heading", { level: 3 });
+    expect(groups.map((h) => h.textContent)).toEqual(["꼭", "확인 후", "있으면 좋음"]);
   });
 });

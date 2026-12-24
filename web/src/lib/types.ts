@@ -68,6 +68,20 @@ export type Option = {
   source: Source;
   /** 상품 사진 파일 이름 */
   image?: string;
+  /** 아침마다 값을 읽지 않는 곳. 자료 값으로 최저가를 견준다 */
+  manual?: boolean;
+};
+
+/** 살 것 한 줄. 추천 화면 맨 위 「살 것」 구역에 단계별로 묶는다. */
+export type Buy = {
+  id: string;
+  title: string;
+  level: "꼭" | "확인 후" | "있으면 좋음";
+  when: string;
+  note: string;
+  priceText?: string;
+  /** "tint" 또는 물건 id. 있으면 버튼 대신 고르기 링크가 간다 */
+  link?: string;
 };
 
 export type Picks = {
@@ -87,18 +101,26 @@ export type Picks = {
     sources: Source[];
   };
   items: { id: string; title: string; must: string; options: Option[] }[];
-  extra: { title: string; priceWon: number; note: string };
+  /** 없으면 물건 옆 칸을 그리지 않는다 */
+  extra?: { title: string; priceWon: number; note: string };
+  buys?: Buy[];
 };
 
 /** 아침 작업의 마지막 결과 */
 export type Morning = {
   ranAt: string;
   /** 아직 지켜보는 갈래. 예약하거나 산 것은 빠진다 */
-  active: ("후기" | "가격")[];
-  lastOk: { 후기?: string; 가격?: string };
+  active: ("후기" | "가격" | "제도")[];
+  lastOk: { 후기?: string; 가격?: string; 제도?: string };
   /** prices[물건 id][상품 id] = 배송비 포함 가격 */
   prices: Record<string, Record<string, number>>;
-  changes: { id: string; kind: "가격" | "최저가" | "추천 바꾸기" | "새 후보"; text: string; url: string; day: string }[];
+  changes: {
+    id: string;
+    kind: "가격" | "최저가" | "추천 바꾸기" | "새 후보" | "새 업체" | "제도";
+    text: string;
+    url: string;
+    day: string;
+  }[];
 };
 
 export type Mark = "이상" | "정상";

@@ -68,3 +68,8 @@ def test_find_hours(text: str, expected: tuple[int, int] | None) -> None:
 
 def test_find_prices_skips_partial_work() -> None:
     assert find_prices("측후면만 틴팅 60만원에 했어요") == []
+
+
+@pytest.mark.parametrize("word", ["언더", " 이하", " 미만"])
+def test_find_prices_skips_budget_limit(word: str) -> None:
+    assert find_prices(f"업체를 고른 기준은 가격(70만원{word})이었다") == []

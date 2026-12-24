@@ -2,6 +2,7 @@
 
 import re
 from collections.abc import Sequence
+from dataclasses import replace
 
 from morning.ads import is_ad
 from morning.extract import find_hours, find_prices
@@ -63,7 +64,7 @@ def _own_post(post: Post, shop: Shop) -> bool:
     return any(f"저희{_norm(n)}" in text for n in (shop.name, *shop.aliases) if _norm(n))
 
 
-def _complaint(post: Post) -> bool:
+def is_complaint(post: Post) -> bool:
     """불만 낱말이 부정이 아닌 문장에 있으면 True."""
     for sentence in _SENTENCE_SPLIT.split(f"{post.title}\n{post.text}"):
         if (
@@ -75,6 +76,15 @@ def _complaint(post: Post) -> bool:
         ):
             return True
     return False
+
+
+def _from_shop(post: Post, shop: Shop) -> Post:
+    """제목에 업체가 없으면 업체가 처음 나온 줄부터만 남긴다. 그 앞은 다른 업체 이야기일 수 있다."""
+    if _mention_count(_norm(post.title), shop):
+        return post
+    lines = post.text.splitlines()
+    first = next((i for i, line in enumerate(lines) if _mention_count(_norm(line), shop)), 0)
+    return replace(post, text="\n".join(lines[first:]))
 
 
 def _closed(post: Post, shop: Shop) -> bool:
@@ -103,6 +113,6 @@ def to_fact(post: Post, shops: Sequence[Shop]) -> Fact | None:
         vat=single.vat if single else "모름",
         hours=find_hours(post.text),
         ad=is_ad(post) or _own_post(post, shop),
-        complaint=_complaint(post),
+        complaint=is_complaint(_from_shop(post, shop)),
         closed=_closed(post, shop),
     )

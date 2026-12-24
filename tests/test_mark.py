@@ -89,3 +89,8 @@ def test_mark_missing_config_returns_1(
     monkeypatch.setenv("TDC_HOME", str(tmp_path))
     assert mark.main(["틴팅", "완료"]) == 1
     assert "config.json" in capsys.readouterr().err
+
+
+def test_mark_delivered(home_dir: Path) -> None:
+    assert mark.main(["인도", "완료"]) == 0
+    assert load_state(home_dir / "state.json").done == {"인도": "2026-12-24"}

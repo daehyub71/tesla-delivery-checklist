@@ -207,6 +207,10 @@ describe("useMorning 아침 결과", () => {
     const { sy } = await load();
     expect(sy.isMorning(SAMPLE)).toBe(true);
     expect(sy.isMorning({ ...SAMPLE, active: ["없음"] })).toBe(false);
+    expect(sy.isMorning({ ...SAMPLE, active: ["제도"], lastOk: { 제도: "2026-01-06" } })).toBe(true);
+    const news = { id: "n1", kind: "제도", text: "제도 바뀜", url: "https://example.com/a", day: "2026-01-06" };
+    expect(sy.isMorning({ ...SAMPLE, changes: [news] })).toBe(true);
+    expect(sy.isMorning({ ...SAMPLE, changes: [{ ...news, kind: "없음" }] })).toBe(false);
     expect(sy.isMorning({ ...SAMPLE, ranAt: "어제" })).toBe(false);
     expect(sy.isMorning(null)).toBe(false);
   });

@@ -106,3 +106,45 @@ def test_check_data_image_file_must_exist(tmp_path: Path) -> None:
     assert len(errors) == 2
     assert errors[0].startswith("gone: 그림 파일이 없음")
     assert errors[1].startswith("path: 그림 이름")
+
+
+def _buy(n: int, level: str, **over: Any) -> dict[str, Any]:
+    """시험용 살 것 한 줄. 값은 지어낸 예시다."""
+    row: dict[str, Any] = {"id": f"buy{n}", "title": "예시 물건", "level": level}
+    row |= {"when": "예시 시기", "note": "예시 설명"}
+    row.update(over)
+    return row
+
+
+def _picks_with(buys: list[dict[str, Any]]) -> dict[str, Any]:
+    picks = json.loads((ROOT / "data/sample/picks.json").read_text(encoding="utf-8"))
+    picks["buys"] = buys
+    return picks
+
+
+def test_check_data_buys_good_list_passes() -> None:
+    buys = [_buy(1, "꼭"), _buy(2, "확인 후", link="mat"), _buy(3, "있으면 좋음", link="tint")]
+    assert check_picks(_picks_with(buys), TODAY) == []
+
+
+def test_check_data_buys_finds_each_mistake() -> None:
+    cases: list[tuple[list[dict[str, Any]], str]] = [
+        ([_buy(1, "꼭", title="")], "title"),
+        ([_buy(1, "꼭", when=" ")], "when"),
+        ([_buy(1, "꼭", note="")], "note"),
+        ([_buy(1, "나중에")], "모르는 단계"),
+        ([_buy(1, "꼭"), _buy(1, "꼭")], "겹침"),
+        ([_buy(1, "꼭", link="없는물건")], "link"),
+        ([_buy(n, "있으면 좋음") for n in range(4)], "최대 3개"),
+    ]
+    for buys, message in cases:
+        errors = check_picks(_picks_with(buys), TODAY)
+        assert any(message in e for e in errors), message
+
+
+def test_check_data_buys_rejects_bad_id_and_item_clash() -> None:
+    bad = _buy(1, "꼭") | {"id": "한글 이름"}
+    clash = _buy(2, "꼭") | {"id": "mat"}
+    errors = check_picks(_picks_with([bad, clash]), TODAY)
+    assert any("영문·숫자" in e for e in errors)
+    assert any("물건 id 와 겹침" in e for e in errors)

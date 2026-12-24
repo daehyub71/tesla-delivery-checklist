@@ -13,7 +13,12 @@ MAIL_HOST = "smtp.gmail.com"
 MAIL_PORT = 465
 REQUIRED_KEYS: tuple[str, ...] = ("TDC_SMTP_USER", "TDC_SMTP_PASS", "TDC_MAIL_TO")
 TITLE_LIMIT = 40
-FAIL_PARTICLE: dict[str, str] = {"후기": "후기를", "가격": "가격을", "기록": "기록을"}
+FAIL_PARTICLE: dict[str, str] = {
+    "후기": "후기를",
+    "가격": "가격을",
+    "기록": "기록을",
+    "제도": "제도 소식을",
+}
 
 
 def _money(won: int) -> str:
@@ -153,9 +158,11 @@ def compose(
     lines = [f"{today} 아침 확인 결과입니다."]
     if changes:
         lines += ["", *_changes_section(changes)]
-        if pick is not None:
+        # 제도 소식만 있으면 추천 업체와 물건 목록은 붙이지 않는다
+        only_news = all(change.kind == "제도" for change in changes)
+        if pick is not None and not only_news:
             lines += ["", *_pick_section(pick)]
-        if lists:
+        if lists and not only_news:
             lines += ["", *_list_section(lists)]
     if due:
         lines += ["", *_due_section(due)]

@@ -161,3 +161,17 @@ def test_facts_notice_warranty_and_other_shops_are_not_complaints(text: str) -> 
 def test_facts_closed_only_when_about_this_shop(text: str, closed: bool) -> None:
     fact = to_fact(_post(text), [GANA])
     assert fact is not None and fact.closed is closed
+
+
+def test_complaint_about_earlier_shop_is_not_counted() -> None:
+    """먼저 예약했던 다른 업체에 대한 불만은 뒤에 나온 업체의 불만이 아니다."""
+    bad = "소개받은 샵이 당일에 연락이 두절이라 시공을 못 했다."
+    post = _post(f"{bad}\n그래서 다시 찾았다.\n가나 틴팅으로 결정! 만족합니다.")
+    fact = to_fact(post, [GANA])
+    assert fact is not None and not fact.complaint
+
+
+def test_complaint_after_shop_name_is_counted() -> None:
+    post = _post("가나 틴팅에 맡겼다.\n기포가 생겨서 실망했다.")
+    fact = to_fact(post, [GANA])
+    assert fact is not None and fact.complaint

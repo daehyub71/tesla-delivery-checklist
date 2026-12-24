@@ -1,4 +1,4 @@
-"""완료 표시. 「틴팅」 또는 물건을 손으로 끝냈다고 기록하거나 다시 연다.
+"""완료 표시. 「틴팅」, 「인도」 또는 물건을 손으로 끝냈다고 기록하거나 다시 연다.
 
 사용법: python -m morning.mark <대상> <완료|다시>   (인자가 없으면 지금 상태를 보여 준다)
 """
@@ -11,6 +11,8 @@ from morning.store import ConfigError, StateError, home, load_config, load_state
 from morning.types import Config, State
 
 TINT_KEY = "틴팅"
+DELIVERED_KEY = "인도"  # 차를 받으면 제도 소식을 멈춘다
+FIXED = (TINT_KEY, DELIVERED_KEY)
 ACTIONS = ("완료", "다시")
 
 
@@ -24,13 +26,13 @@ def _resolve_key(config: Config, target: str) -> str | None:
 
     Args:
         config: 설정.
-        target: 「틴팅」 또는 물건 id · title.
+        target: 「틴팅」, 「인도」 또는 물건 id · title.
 
     Returns:
-        「틴팅」 또는 물건 id. 맞는 것이 없으면 None.
+        「틴팅」, 「인도」 또는 물건 id. 맞는 것이 없으면 None.
     """
-    if target == TINT_KEY:
-        return TINT_KEY
+    if target in FIXED:
+        return target
     for item in config.items:
         if target in (item.id, item.title):
             return item.id
@@ -39,14 +41,14 @@ def _resolve_key(config: Config, target: str) -> str | None:
 
 def _valid_targets(config: Config) -> str:
     """가능한 대상 목록 문자열."""
-    names = [TINT_KEY, *(item.title for item in config.items)]
+    names = [*FIXED, *(item.title for item in config.items)]
     return ", ".join(names)
 
 
 def _status(config: Config, state: State) -> list[str]:
     """대상별 지금 상태 줄."""
     lines = []
-    for key, label in [(TINT_KEY, TINT_KEY), *((it.id, it.title) for it in config.items)]:
+    for key, label in [*((key, key) for key in FIXED), *((it.id, it.title) for it in config.items)]:
         done_day = state.done.get(key)
         status = f"완료 ({done_day})" if done_day else "미완료"
         lines.append(f"{label}: {status}")

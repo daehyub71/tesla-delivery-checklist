@@ -253,3 +253,28 @@ def test_compose_failure_only_keeps_failure_subject_and_particle() -> None:
 
 def test_compose_no_due_no_change_still_none() -> None:
     assert compose("2027-01-07", [], None, [], [], due=[]) is None
+
+
+def test_compose_news_only_omits_recommendation_and_lists() -> None:
+    news = Change(id="news:t1:2027-01", kind="제도", text="지어낸 제도: 공고. 확인", url="")
+    pick = Shop(id="a", name="가나 틴팅", aliases=(), role="추천", price_won=800_000)
+    offer = Offer("k1", "지어낸 매트", 90_000, 0, False, "https://example.com/m")
+    result = compose("2027-01-03", [news], pick, [("매트", [("매트 하나", offer, True)])], [])
+    assert result is not None
+    subject, body = result
+    assert subject == "지어낸 제도: 공고. 확인"
+    assert "지금 추천" not in body and "물건 목록" not in body
+    assert "지어낸 제도: 공고. 확인" in body
+
+
+def test_compose_news_with_price_change_keeps_recommendation() -> None:
+    news = Change(id="news:t1:2027-01", kind="제도", text="지어낸 제도: 공고", url="")
+    price = Change(id="item:최저가:mat:1", kind="최저가", text="매트: 최저가", url="")
+    pick = Shop(id="a", name="가나 틴팅", aliases=(), role="추천", price_won=None)
+    result = compose("2027-01-03", [news, price], pick, [], [])
+    assert result is not None and "지금 추천 한 곳" in result[1]
+
+
+def test_compose_failure_particle_for_news() -> None:
+    result = compose("2027-01-03", [], None, [], [("제도", "2027-01-01")])
+    assert result is not None and "제도 소식을 이틀째 읽지 못했습니다" in result[1]

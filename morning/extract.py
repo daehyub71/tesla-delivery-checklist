@@ -13,6 +13,7 @@ _OTHER = re.compile(
     r"[측후전]면만|썬루프|루프|유리막|코팅|블랙박스|충전|휠|취등록|취득세|등록세|매트|대출|할부|월\s"
 )
 _HEARSAY = re.compile(r"^[^.\n]{0,14}(?:이러는데|하던데|한다는데|라던데|다는데)")
+_LIMIT = re.compile(r"^\s?(?:언더|이하|미만|이내|안쪽|아래)")  # 예산 조건이지 낸 값이 아니다
 _REPLACED = re.compile(r"^\s*(?:→|->|➡|에서\s)")
 _VAT = re.compile(r"부가세\s?(?:별도|제외|미포함)|VAT\s?별도", re.I)
 
@@ -58,6 +59,8 @@ def find_prices(text: str) -> list[Price]:
         if m[3] or not MIN_WON <= won <= MAX_WON or not line_ok:
             continue
         if _OTHER.search(before) or _HEARSAY.search(after) or _REPLACED.search(after):
+            continue
+        if _LIMIT.search(after):
             continue
         seen_tint = True
         price = Price(won, vat)

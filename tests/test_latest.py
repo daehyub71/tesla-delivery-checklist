@@ -94,3 +94,10 @@ def _ran_at():  # type: ignore[no-untyped-def]
     from datetime import datetime, timedelta, timezone
 
     return datetime(2027, 1, 20, 7, 0, 12, tzinfo=timezone(timedelta(hours=9)))
+
+
+def test_merge_new_shop_change_drops_when_tint_done() -> None:
+    shop = _row("tint:새업체:abcd1234", "2027-01-18", "새 업체")
+    kept = merge_changes([shop], [], TODAY, done=[])
+    assert [c["id"] for c in kept] == ["tint:새업체:abcd1234"]
+    assert merge_changes([shop], [], TODAY, done=["틴팅"]) == []

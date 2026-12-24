@@ -1,88 +1,163 @@
 {
- "checkedAt": "2026-01-05",
- "tint": {
-  "id": "sample-shop",
-  "name": "예시 틴팅 가게",
-  "area": "예시 장소에서",
-  "distance": "약 10분",
-  "priceWon": 500000,
-  "time": "약 2시간",
-  "reasons": [
-   "예시 근거 하나",
-   "예시 근거 둘"
-  ],
-  "caution": "예시 주의점입니다.",
-  "ask": "예시로 물어볼 말입니다.",
-  "backup": {
-   "id": "sample-shop-2",
-   "name": "예시 다른 가게",
-   "priceWon": 450000,
-   "note": "예시 대안"
+  "checkedAt": "2026-01-05",
+  "tint": {
+    "id": "sample-shop",
+    "name": "예시 틴팅 가게",
+    "area": "예시 장소에서",
+    "distance": "약 10분",
+    "priceWon": 500000,
+    "time": "약 2시간",
+    "reasons": [
+      "예시 근거 하나",
+      "예시 근거 둘"
+    ],
+    "caution": "예시 주의점입니다.",
+    "ask": "예시로 물어볼 말입니다.",
+    "backup": {
+      "id": "sample-shop-2",
+      "name": "예시 다른 가게",
+      "priceWon": 450000,
+      "note": "예시 대안"
+    },
+    "sources": [
+      {
+        "name": "예시 안내",
+        "url": "https://example.com/guide",
+        "checkedAt": "2026-01-05"
+      }
+    ]
   },
-  "sources": [
-   {
-    "name": "예시 안내",
-    "url": "https://example.com/guide",
-    "checkedAt": "2026-01-05"
-   }
-  ]
- },
- "items": [
-  {
-   "id": "mat",
-   "title": "예시 매트",
-   "must": "예시 조건",
-   "options": [
+  "items": [
     {
-     "id": "a",
-     "name": "예시 매트 가",
-     "priceWon": 30000,
-     "reviews": 12,
-     "rating": 4.5,
-     "verdict": "추천",
-     "note": "예시 구성",
-     "source": {
-      "name": "예시 안내",
-      "url": "https://example.com/guide",
-      "checkedAt": "2026-01-05"
-     },
-     "image": "mat.webp"
+      "id": "mat",
+      "title": "예시 매트",
+      "must": "예시 조건",
+      "options": [
+        {
+          "id": "a",
+          "name": "예시 매트 가",
+          "priceWon": 30000,
+          "reviews": 12,
+          "rating": 4.5,
+          "verdict": "추천",
+          "note": "예시 구성",
+          "source": {
+            "name": "예시 안내",
+            "url": "https://example.com/guide",
+            "checkedAt": "2026-01-05"
+          },
+          "image": "mat.webp"
+        },
+        {
+          "id": "b",
+          "name": "예시 매트 나",
+          "priceWon": 20000,
+          "reviews": 3,
+          "rating": 4.0,
+          "verdict": "가장 쌈",
+          "note": "예시 구성",
+          "source": {
+            "name": "예시 안내",
+            "url": "https://example.com/guide",
+            "checkedAt": "2026-01-05"
+          },
+          "image": "mat.webp"
+        },
+        {
+          "id": "c",
+          "name": "예시 매트 다",
+          "priceWon": 50000,
+          "reviews": 40,
+          "rating": 4.8,
+          "verdict": "후기 많음",
+          "note": "예시 구성",
+          "source": {
+            "name": "예시 안내",
+            "url": "https://example.com/guide",
+            "checkedAt": "2026-01-05"
+          }
+        }
+      ]
     },
     {
-     "id": "b",
-     "name": "예시 매트 나",
-     "priceWon": 20000,
-     "reviews": 3,
-     "rating": 4.0,
-     "verdict": "가장 쌈",
-     "note": "예시 구성",
-     "source": {
-      "name": "예시 안내",
-      "url": "https://example.com/guide",
-      "checkedAt": "2026-01-05"
-     },
-     "image": "mat.webp"
-    },
-    {
-     "id": "c",
-     "name": "예시 매트 다",
-     "priceWon": 50000,
-     "reviews": 40,
-     "rating": 4.8,
-     "verdict": "후기 많음",
-     "note": "예시 구성",
-     "source": {
-      "name": "예시 안내",
-      "url": "https://example.com/guide",
-      "checkedAt": "2026-01-05"
-     }
+      "id": "camp",
+      "title": "예시 차박 매트",
+      "must": "예시 조건",
+      "options": [
+        {
+          "id": "x",
+          "name": "예시 차박 매트 가",
+          "priceWon": 40000,
+          "reviews": 25,
+          "rating": 4.6,
+          "verdict": "추천",
+          "note": "예시 구성",
+          "source": {
+            "name": "예시 안내",
+            "url": "https://example.com/guide",
+            "checkedAt": "2026-01-05"
+          }
+        },
+        {
+          "id": "y",
+          "name": "예시 차박 매트 나",
+          "priceWon": 35000,
+          "reviews": 4,
+          "rating": 4.1,
+          "verdict": "가장 쌈",
+          "note": "예시 구성",
+          "source": {
+            "name": "예시 안내",
+            "url": "https://example.com/guide",
+            "checkedAt": "2026-01-05"
+          }
+        }
+      ]
     }
-   ]
-  }
- ],
- "extra": {
-  "title": "예시 단말기",
-  "priceWon": 30000,
-  "note": "예시 설명"
- }
+  ],
+  "extra": {
+    "title": "예시 단말기",
+    "priceWon": 30000,
+    "note": "예시 설명"
+  },
+  "buys": [
+    {
+      "id": "buy-now",
+      "title": "예시 필수 물건",
+      "level": "꼭",
+      "when": "인도 전",
+      "note": "예시 설명 하나"
+    },
+    {
+      "id": "buy-check",
+      "title": "예시 확인할 물건",
+      "level": "확인 후",
+      "when": "계약 직후",
+      "note": "예시 설명 둘",
+      "priceText": "예시 가격 글",
+      "link": "mat"
+    },
+    {
+      "id": "buy-nice",
+      "title": "예시 있으면 좋은 물건",
+      "level": "있으면 좋음",
+      "when": "첫 주",
+      "note": "예시 설명 셋",
+      "link": "camp"
+    },
+    {
+      "id": "buy-nice-2",
+      "title": "예시 있으면 좋은 물건 둘",
+      "level": "있으면 좋음",
+      "when": "첫 달",
+      "note": "예시 설명 넷"
+    },
+    {
+      "id": "buy-check-2",
+      "title": "예시 확인할 물건 둘",
+      "level": "확인 후",
+      "when": "인도 전",
+      "note": "예시 설명 다섯"
+    }
+  ]
 }

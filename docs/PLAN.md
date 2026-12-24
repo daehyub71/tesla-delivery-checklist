@@ -1,6 +1,6 @@
 # PLAN — 테슬라 인도 체크리스트
 
-> v0.5 · 2026-12-24 · SPEC v0.19 기준 · 상태: 확정 (P1~P3)
+> v0.5 · 2026-12-24 · SPEC v0.21 기준 · 상태: 확정 (P1~P3)
 
 ## 1. 한눈에
 
@@ -43,7 +43,7 @@
 ```
 tesla-delivery-checklist/
 ├─ data/sample/   지어낸 예시 자료 (공개)
-├─ morning/       collect · ads · extract · prices · match · compare · mail · run (Python)
+├─ morning/       collect · ads · extract · prices · match · compare · discover · news · mail · run (Python)
 ├─ web/           Next.js 정적 화면 + worker/ (기록 API)
 ├─ scripts/       verify.sh · check_data.py · check_private.py · install_launchd.sh · deploy.sh
 ├─ tests/         Python 시험 (화면 시험은 web/ 안)

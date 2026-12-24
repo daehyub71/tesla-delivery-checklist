@@ -16,12 +16,15 @@ from typing import Any
 
 from morning.collect import CollectError, collect
 from morning.compare import item_changes, pick_list, tint_changes, today_prices
+from morning.discover import find_sightings, keep_sightings, new_shop_changes
 from morning.due import DueTask, due_tasks, load_tasks
 from morning.facts import to_fact
 from morning.latest import build_latest, change_row, load_previous, merge_changes
 from morning.mail import compose, load_env, send
+from morning.mark import DELIVERED_KEY as DELIVERED
 from morning.mark import TINT_KEY as TINT
 from morning.naver_prices import fetch_naver
+from morning.news import NewsError, due_topics, fetch_news
 from morning.prices import PriceError, fetch_offers
 from morning.site import Site, SiteError, load_site, put_morning, read_records
 from morning.store import home, load_config, load_state, save_state, write_private_json
@@ -58,7 +61,8 @@ def _failed(state: State, source: Source, today: str) -> None:
 
 
 def _log(source: Source, error: Exception) -> None:
-    detail = f": {error}" if isinstance(error, CollectError | PriceError | SiteError) else ""
+    known = CollectError | PriceError | SiteError | NewsError
+    detail = f": {error}" if isinstance(error, known) else ""
     print(f"{source} 읽기 실패 {type(error).__name__}{detail}", file=sys.stderr)
 
 
@@ -74,10 +78,14 @@ def _reviews(config: Config, state: State, today: str) -> list[Change]:
                 continue
         state.unread.pop(post.url, None)
         state.seen_urls.append(post.url)
+        if config.tint_areas:
+            state.sightings += find_sightings(post, config.tint_areas, config.shops)
         fact = to_fact(post, config.shops)
         if fact:
             state.facts.append(fact)
-    return tint_changes(state.facts, config.shops, today)
+    state.sightings = keep_sightings(state.sightings, config.shops, today)
+    shop_changes = new_shop_changes(state.sightings, today)
+    return tint_changes(state.facts, config.shops, today) + shop_changes
 
 
 ItemList = tuple[str, Sequence[tuple[str, Offer, bool]]]
@@ -206,7 +214,8 @@ def apply_records(
 ) -> Config:
     """사이트 기록을 상태와 설정에 반영한다.
 
-    틴팅 · 물건의 완료는 기록에 이름이 있을 때만 넣거나 뺀다. 이미 완료면 날짜를 바꾸지 않는다.
+    틴팅 · 물건 · 인도의 완료는 기록에 이름이 있을 때만 넣거나 뺀다.
+    이미 완료면 날짜를 바꾸지 않는다.
     추천 업체 선택(tintPick)은 설정 파일을 고치지 않고 돌려주는 Config 에만 반영한다.
 
     Args:
@@ -220,7 +229,8 @@ def apply_records(
     """
     # 전부 지운 뒤에는 이름이 남지 않는다. 사이트에서 온 완료만 풀고 손 표시는 둔다
     cleared = "cleared" in records
-    names = {"tint": TINT} | {f"bought:{item.id}": item.id for item in config.items}
+    fixed = {"tint": TINT, "date:delivered": DELIVERED}
+    names = fixed | {f"bought:{item.id}": item.id for item in config.items}
     for key, name in names.items():
         if key in records or (cleared and name in state.done_site):
             _set_done(state, name, records.get(key), today)
@@ -307,6 +317,25 @@ def _work(folder: Path, today: str, dry_run: bool) -> int:
         else:
             _ok(state, "가격", today)
 
+    news_on = bool(config.topics) and DELIVERED not in state.done
+    topics = due_topics(config.topics, state.topic_ok, today) if news_on else []
+    if topics:
+        try:
+            news, news_errors, read = fetch_news(topics, today, state.sent)
+            state.topic_ok |= dict.fromkeys(read, today)
+            changes += news
+            for problem in news_errors:
+                _log("제도", problem)
+            if news_errors:
+                _failed(state, "제도", today)
+                broken = True
+            else:
+                _ok(state, "제도", today)
+        except Exception as error:  # 한 갈래의 실패가 다른 갈래를 막지 않는다
+            _log("제도", error)
+            _failed(state, "제도", today)
+            broken = True
+
     due = _due(records, state, today)
     found = list(changes)
     changes = [change for change in changes if change.id not in state.sent]
@@ -314,6 +343,7 @@ def _work(folder: Path, today: str, dry_run: bool) -> int:
         ("후기", TINT not in state.done),
         ("가격", shopping),
         ("기록", (folder / "site.json").exists()),
+        ("제도", news_on),
     ]
     late: list[Source] = [
         source
@@ -344,6 +374,9 @@ def _work(folder: Path, today: str, dry_run: bool) -> int:
         else:
             print("메일을 보내지 못했습니다. 다음 실행에서 다시 보냅니다.", file=sys.stderr)
             _forget_today(state, changes, today)
+            for change in changes:  # 알리지 못한 주제는 내일 다시 읽는다
+                if change.id.startswith("news:"):
+                    state.topic_ok.pop(change.id.split(":")[1], None)
             broken = True
     # 실행하는 동안 손으로 남긴 완료 표시를 덮어쓰지 않는다. 기록에서 온 완료는 다시 넣는다
     saved = load_state(folder / "state.json")

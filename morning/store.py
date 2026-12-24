@@ -7,7 +7,7 @@ import tempfile
 from pathlib import Path
 from typing import Any
 
-from morning.types import Config, Fact, Item, Shop, State
+from morning.types import Config, Fact, Item, Shop, Sighting, State, Topic
 
 ROLES = ("추천", "대안", "그 외")
 FILE_MODE = 0o600
@@ -106,6 +106,38 @@ def _parse_item(raw: Any, index: int) -> Item:
     )
 
 
+def _words(value: Any, where: str, *, allow_empty: bool) -> tuple[str, ...]:
+    """글 목록. 빈 목록을 허용할지는 allow_empty 로 정한다."""
+    if (
+        not isinstance(value, list)
+        or (not value and not allow_empty)
+        or not all(isinstance(v, str) and v.strip() for v in value)
+    ):
+        raise ConfigError(f"{where} 은(는) 글 목록이어야 합니다")
+    return tuple(value)
+
+
+def _parse_topic(raw: Any, index: int) -> Topic:
+    """제도 소식 주제 한 줄을 Topic 으로. must 는 묶음마다 낱말이 한 개 이상이어야 한다."""
+    where = f"topics[{index}]"
+    if not isinstance(raw, dict):
+        raise ConfigError(f"{where} 은(는) 객체여야 합니다")
+    must_raw = raw.get("must")
+    if not isinstance(must_raw, list) or not must_raw:
+        raise ConfigError(f"{where}.must 은(는) 한 개 이상의 묶음이어야 합니다")
+    every = raw.get("every_days", 1)
+    if type(every) is not int or not 1 <= every <= 31:
+        raise ConfigError(f"{where}.every_days 은(는) 1~31 이어야 합니다")
+    return Topic(
+        id=_require_str(raw, "id", where),
+        title=_require_str(raw, "title", where),
+        query=_require_str(raw, "query", where),
+        must=tuple(_words(group, f"{where}.must", allow_empty=False) for group in must_raw),
+        skip=_words(raw.get("skip", []), f"{where}.skip", allow_empty=True),
+        every_days=every,
+    )
+
+
 def load_config(path: Path) -> Config:
     """config.json 을 읽어 Config 로 만든다.
 
@@ -145,7 +177,21 @@ def load_config(path: Path) -> Config:
     if len({it.id for it in items}) != len(items):
         raise ConfigError("config.items 의 id 가 겹칩니다")
 
-    return Config(review_queries=review_queries, shops=shops, items=items)
+    raw_topics = data.get("topics", [])
+    if not isinstance(raw_topics, list):
+        raise ConfigError("config.topics 은(는) 목록이어야 합니다")
+    topics = tuple(_parse_topic(raw, i) for i, raw in enumerate(raw_topics))
+    if len({t.id for t in topics}) != len(topics):
+        raise ConfigError("config.topics 의 id 가 겹칩니다")
+    tint_areas = _words(data.get("tint_areas", []), "config.tint_areas", allow_empty=True)
+
+    return Config(
+        review_queries=review_queries,
+        shops=shops,
+        items=items,
+        topics=topics,
+        tint_areas=tint_areas,
+    )
 
 
 def _parse_fact(raw: Any) -> Fact:
@@ -159,6 +205,16 @@ def _parse_fact(raw: Any) -> Fact:
         return Fact(**values)
     except TypeError as exc:
         raise StateError("state.json 의 facts 형식이 틀렸습니다") from exc
+
+
+def _parse_sighting(raw: Any) -> Sighting:
+    """저장된 업체 카드 한 줄을 Sighting 으로."""
+    if not isinstance(raw, dict):
+        raise StateError("state.json 의 sightings 형식이 틀렸습니다")
+    try:
+        return Sighting(**raw)
+    except TypeError as exc:
+        raise StateError("state.json 의 sightings 형식이 틀렸습니다") from exc
 
 
 def load_state(path: Path) -> State:
@@ -192,7 +248,9 @@ def load_state(path: Path) -> State:
             failure_mailed=list(raw.get("failure_mailed", [])),
             last_ok=dict(raw.get("last_ok", {})),
             unread=dict(raw.get("unread", {})),
+            topic_ok=dict(raw.get("topic_ok", {})),
             sent=list(raw.get("sent", [])),
+            sightings=[_parse_sighting(s) for s in raw.get("sightings", [])],
         )
     except (TypeError, ValueError) as exc:
         raise StateError("state.json 형식이 틀렸습니다") from exc

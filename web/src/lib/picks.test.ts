@@ -61,6 +61,14 @@ describe("pricedOptions", () => {
     expect(res.filter((o) => o.lowest).map((o) => o.id)).toEqual(["a"]);
   });
 
+  it("손으로 확인하는 상품은 오늘 값이 없어도 최저가를 견준다", () => {
+    const byHand = { ...opt("c", 100000), manual: true };
+    const item = pickItem("x", [opt("a", 200000), byHand]);
+    const res = pricedOptions(item, morning({ prices: { x: { a: 185000 } } }));
+    expect(res.filter((o) => o.lowest).map((o) => o.id)).toEqual(["c"]);
+    expect(res[0].stale).toBe(true);
+  });
+
   it("가격이 같으면 최저가는 하나만", () => {
     const item = pickItem("x", [opt("a", 185000), opt("b", 185000)]);
     const m = morning({ prices: { x: { a: 185000, b: 185000 } } });
@@ -95,6 +103,16 @@ describe("morningStatus", () => {
     const m = morning({ active: ["가격"], lastOk: { 후기: "2026-12-01", 가격: today } });
     expect(morningStatus(m, today, 0).ok).toBe(true);
     expect(morningStatus(morning({ active: [] }), today, 0).ok).toBe(true);
+  });
+
+  it("예약과 구매를 마치고 제도만 남았어도 오늘 성공이면 오늘 시각을 쓴다", () => {
+    const m = morning({ active: ["제도"], lastOk: { 제도: today } });
+    expect(morningStatus(m, today, 0)).toEqual({ ok: true, text: "오늘 07:00 확인, 달라진 점 없음" });
+  });
+
+  it("제도만 실패하면 제도의 마지막 확인일", () => {
+    const m = morning({ active: ["후기", "제도"], lastOk: { 후기: today, 제도: "2026-12-20" } });
+    expect(morningStatus(m, today, 0)).toEqual({ ok: false, text: "오늘은 확인하지 못했습니다. 마지막 확인 12월 20일" });
   });
 
   it("후기만 실패하면 후기의 마지막 확인일", () => {

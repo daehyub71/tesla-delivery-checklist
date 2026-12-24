@@ -23,7 +23,8 @@ The official steps are easy to find. Choosing a tinting shop or a set of floor m
 ## Features (not deployed yet; offline delivery day is still to come)
 
 - Tasks in eight stages, with due dates calculated from the order and delivery dates
-- One recommended tinting shop, with one backup
+- One recommended tinting shop, with one backup. A shop not on the list is reported once three or more owners recommend it
+- A shopping list, and news about changes to EV subsidies and taxes
 - A short list of items to choose from, with the lowest price marked
 - An email at 07:00, only on days when something changed or a task is due
 - Records saved in the browser first, then synced between devices through a login-only Cloudflare Worker (the later press wins)
@@ -53,11 +54,12 @@ venv/bin/pytest
 
 `scripts/verify.sh` runs the linter, type check, tests, and private-data check. The last one needs your own `private/blocklist.txt`: one forbidden word per line, such as your city or shop names.
 
-The morning job reads `config.json` (search terms, shops, items) and `mail.env` (Gmail app password) from `~/.cache/tesla-delivery-checklist/morning/`. It needs the [ego lite](https://lite.ego.app) browser.
+The morning job reads `config.json` (search terms, shops, items, areas to look for new shops, policy news topics) and `mail.env` (Gmail app password) from `~/.cache/tesla-delivery-checklist/morning/`. It needs the [ego lite](https://lite.ego.app) browser.
 
 ```bash
 venv/bin/python -m morning.run --dry-run   # check without saving or sending
 venv/bin/python -m morning.mark 틴팅 완료    # tinting is booked, stop looking
+venv/bin/python -m morning.mark 인도 완료    # car delivered, stop subsidy and tax news
 scripts/install_launchd.sh --load          # schedule for 07:00 every day
 ```
 

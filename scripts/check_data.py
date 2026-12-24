@@ -21,6 +21,7 @@ CONDITIONS = {
     "charging": {"home", "work", "public"},
     "subsidy": {"yes", "no"},
 }
+BUY_ID = re.compile(r"[A-Za-z0-9_-]{1,60}")  # 기록 서버가 받는 이름과 같다
 IMAGE_NAME = re.compile(r"[a-z0-9-]+\.webp")
 PARTS = ("외관", "실내", "서류")
 # 카페 글과 제휴·단축 주소는 근거로 쓰지 않는다
@@ -120,6 +121,34 @@ def check_picks(picks: Any, today: date) -> list[str]:
             if type(option.get("priceWon")) is not int or option["priceWon"] <= 0:
                 errors.append(f"{where}: 값이 없음")
             _sources([option.get("source") or {}], where, today, errors)
+    item_ids = {str(item.get("id")) for item in picks.get("items") or []}
+    errors += check_buys(picks.get("buys") or [], item_ids)
+    return errors
+
+
+BUY_LEVELS = ("꼭", "확인 후", "있으면 좋음")
+
+
+def check_buys(buys: Any, item_ids: set[str]) -> list[str]:
+    """살 것 목록의 잘못을 모두 모은다. link 는 "tint" 또는 물건 id 여야 한다."""
+    errors: list[str] = []
+    for row in buys if isinstance(buys, list) else []:
+        where = str(row.get("id") or "buys id 없음")
+        for key in ("id", "title", "when", "note"):
+            _text(row, key, where, errors)
+        if row.get("level") not in BUY_LEVELS:
+            errors.append(f"{where}: 모르는 단계 {row.get('level')}")
+        if row.get("id") and not BUY_ID.fullmatch(str(row["id"])):
+            errors.append(f"{where}: id 는 영문·숫자·_·- 60자 안")
+        if row.get("id") in item_ids:
+            errors.append(f"{where}: 물건 id 와 겹침")
+        link = row.get("link")
+        if link is not None and link != "tint" and link not in item_ids:
+            errors.append(f"{where}: link 는 tint 또는 물건 id 여야 함")
+    ids = [row.get("id") for row in buys if isinstance(row, dict)]
+    errors += [f"{i}: buys id 가 겹침" for i in sorted({str(i) for i in ids if ids.count(i) > 1})]
+    if sum(isinstance(row, dict) and row.get("level") == "있으면 좋음" for row in buys) > 3:
+        errors.append("buys: 있으면 좋음은 최대 3개")
     return errors
 
 

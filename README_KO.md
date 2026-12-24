@@ -23,7 +23,8 @@ cd web && npm install && npm run dev   # 예시 자료, http://localhost:3000
 ## 기능 (배포 전이며, 인도 당일 오프라인은 아직)
 
 - 8단계 할 일과, 계약일·인도일로 계산한 기한
-- 틴팅 업체 추천 한 곳과 대안 한 곳
+- 틴팅 업체 추천 한 곳과 대안 한 곳. 등록하지 않은 업체도 차주 3명 이상이 추천하면 알림
+- 살 것 목록, 전기차 보조금과 세금이 바뀐다는 소식
 - 고를 수 있는 짧은 물건 목록과 최저가 표시
 - 달라진 점이나 기한이 온 할 일이 있는 날에만 오는 07:00 메일
 - 브라우저에 먼저 저장하고, 로그인해야 열리는 Cloudflare Worker로 기기끼리 맞추는 기록 (나중에 누른 것을 따름)
@@ -53,11 +54,12 @@ venv/bin/pytest
 
 `scripts/verify.sh`는 린트, 타입, 시험, 개인 자료를 검사합니다. 개인 자료 검사에는 직접 만든 `private/blocklist.txt`가 필요합니다. 사는 지역이나 업체 이름처럼 올리면 안 되는 낱말을 한 줄에 하나씩 적습니다.
 
-아침 작업은 `~/.cache/tesla-delivery-checklist/morning/`의 `config.json`(검색어, 업체, 물건)과 `mail.env`(지메일 앱 비밀번호)를 읽습니다. [ego lite](https://lite.ego.app) 브라우저가 필요합니다.
+아침 작업은 `~/.cache/tesla-delivery-checklist/morning/`의 `config.json`(검색어, 업체, 물건, 새 업체를 찾을 지역, 제도 소식 주제)과 `mail.env`(지메일 앱 비밀번호)를 읽습니다. [ego lite](https://lite.ego.app) 브라우저가 필요합니다.
 
 ```bash
 venv/bin/python -m morning.run --dry-run   # 저장하거나 보내지 않고 확인
 venv/bin/python -m morning.mark 틴팅 완료    # 예약했으면 그만 찾기
+venv/bin/python -m morning.mark 인도 완료    # 차를 받았으면 제도 소식 그만 찾기
 scripts/install_launchd.sh --load          # 매일 07:00 예약
 ```
 

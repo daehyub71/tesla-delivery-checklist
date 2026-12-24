@@ -6,7 +6,7 @@ from datetime import date, datetime
 from pathlib import Path
 from typing import Any
 
-from morning.mark import TINT_KEY
+from morning.mark import DELIVERED_KEY, TINT_KEY
 from morning.types import Change
 
 KEEP_DAYS = 14  # 이보다 오래된 변화는 화면에서 뺀다
@@ -60,6 +60,8 @@ def _target(change_id: str) -> str | None:
         return TINT_KEY
     if parts[0] == "item" and len(parts) > 2:
         return parts[2]
+    if parts[0] == "news":
+        return DELIVERED_KEY
     return None
 
 

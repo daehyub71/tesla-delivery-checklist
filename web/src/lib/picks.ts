@@ -16,7 +16,7 @@ export function man(n: number): string {
 
 /**
  * 상품별 오늘 가격. 오늘 값이 없으면 자료 값을 쓰고 stale=true.
- * 싼 순으로 정렬. 최저가는 하나만, 오늘 값이 있는 상품 중에서 고른다
+ * 싼 순으로 정렬. 최저가는 하나만, 오늘 값이 있거나 손으로 확인하는(manual) 상품 중에서 고른다
  * (오늘 값이 하나도 없으면 전체에서 고른다).
  */
 export function pricedOptions(item: Picks["items"][number], morning: Morning): PricedOption[] {
@@ -32,7 +32,7 @@ export function pricedOptions(item: Picks["items"][number], morning: Morning): P
   });
   const sorted = [...priced].sort((a, b) => a.nowWon - b.nowWon);
   const freshExists = sorted.some((o) => !o.stale);
-  const candidates = sorted.filter((o) => !freshExists || !o.stale);
+  const candidates = sorted.filter((o) => !freshExists || !o.stale || o.manual);
   if (candidates.length > 0) {
     const min = candidates[0].nowWon;
     const first = candidates.find((o) => o.nowWon === min);

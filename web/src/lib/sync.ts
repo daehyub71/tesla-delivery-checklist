@@ -15,7 +15,7 @@ const SAVE_DELAY_MS = 800;
 /** offline·error 일 때 다시 시도하는 간격(화면이 보일 때만). */
 const RETRY_MS = 60_000;
 const MORNING_KEY = "tdc-morning-v1";
-const MORNING_KINDS: readonly unknown[] = ["가격", "최저가", "추천 바꾸기", "새 후보"];
+const MORNING_KINDS: readonly unknown[] = ["가격", "최저가", "추천 바꾸기", "새 후보", "새 업체", "제도"];
 const SERVER_VIEW: SyncView = { state: "local", unsent: 0 };
 
 let state: SyncState = "local";
@@ -170,7 +170,7 @@ export function isMorning(x: unknown): x is Morning {
   if (!isObject(x)) return false;
   const { ranAt, active, lastOk, prices, changes } = x;
   if (typeof ranAt !== "string" || Number.isNaN(Date.parse(ranAt))) return false;
-  if (!Array.isArray(active) || !active.every((a) => a === "후기" || a === "가격")) return false;
+  if (!Array.isArray(active) || !active.every((a) => a === "후기" || a === "가격" || a === "제도")) return false;
   if (!isObject(lastOk) || !Object.values(lastOk).every((v) => v === undefined || typeof v === "string")) return false;
   if (
     !isObject(prices) ||

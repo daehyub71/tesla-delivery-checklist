@@ -9,10 +9,11 @@ import pytest
 
 from morning import mark, run
 from morning.collect import CollectError
+from morning.news import NewsError
 from morning.prices import PriceError
 from morning.site import SiteError
-from morning.store import load_state
-from morning.types import Offer, Post, State
+from morning.store import load_state, save_state
+from morning.types import Change, Offer, Post, State
 
 FULL = "모델Y 주니퍼 바닥매트 트렁크 프렁크 풀세트"
 CONFIG = {
@@ -50,6 +51,9 @@ class World:
         self.record_calls = 0
         self.puts: list[dict[str, Any]] = []
         self.put_error: SiteError | None = None
+        self.news_calls = 0
+        self.news_changes: list[Change] = []
+        self.news_error: Exception | None = None
 
     def fetch_naver(self, *args: Any, **kwargs: Any) -> list[Offer]:
         self.calls.append("네이버")
@@ -80,6 +84,14 @@ class World:
             raise self.put_error
         self.puts.append(payload)
 
+    def fetch_news(
+        self, topics: Any, today: str, sent: Any
+    ) -> tuple[list[Change], list[Exception], list[str]]:
+        self.news_calls += 1
+        errors = [self.news_error] if self.news_error is not None else []
+        read = [] if errors else [topic.id for topic in topics]
+        return list(self.news_changes), errors, read
+
     def send(self, subject: str, body: str, env: Any) -> bool:
         if self.mail_ok:
             self.mails.append((subject, body))
@@ -96,6 +108,7 @@ def world(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> World:
     monkeypatch.setattr(run, "send", w.send)
     monkeypatch.setattr(run, "read_records", w.read_records)
     monkeypatch.setattr(run, "put_morning", w.put_morning)
+    monkeypatch.setattr(run, "fetch_news", w.fetch_news)
     monkeypatch.setenv("TDC_DATA_DIR", str(tmp_path / "data"))
     return w
 
@@ -620,3 +633,135 @@ def test_run_broken_site_file_is_record_failure(world: World, tmp_path: Path) ->
     assert _day(3) == 1
     assert len(world.mails) == 1 and "기록을 이틀째" in world.mails[0][1]
     assert world.record_calls == 0
+
+
+# ---- 새 업체 · 제도 소식 ----
+
+CARD_TEXT = "테슬라 모델Y 시공 후기\n지어낸 새 틴팅\n\u200b\n서울특별시 다라구 나라로 1\n"
+TOPIC_RAW = {
+    "id": "t1",
+    "title": "지어낸 제도",
+    "query": "지어낸 제도",
+    "must": [["지어낸"], ["공고", "접수"]],
+    "skip": ["폐지"],
+}
+
+
+def _card_post(n: int) -> Post:
+    url = f"https://blog.naver.com/p{n}/12345678{n:02d}"
+    return Post(url, "테슬라 시공 후기", CARD_TEXT, "2027-01-01")
+
+
+def _write_config(tmp_path: Path, **extra: Any) -> None:
+    config = {**CONFIG, **extra}
+    (tmp_path / "config.json").write_text(json.dumps(config, ensure_ascii=False), encoding="utf-8")
+
+
+def test_run_new_shop_seen_by_three_authors_mails_once(world: World, tmp_path: Path) -> None:
+    _write_config(tmp_path, tint_areas=["서울"])
+    world.posts = [_card_post(1), _card_post(2), _card_post(3)]
+    _day(2)
+    assert len(world.mails) == 1
+    assert "지어낸 새 틴팅: 광고가 아닌 차주 3명이" in world.mails[0][1]
+    assert len(_state(tmp_path).sightings) == 3
+    world.posts = []
+    _day(3)
+    assert len(world.mails) == 1
+
+
+def test_run_without_tint_areas_finds_no_new_shop(world: World, tmp_path: Path) -> None:
+    world.posts = [_card_post(1), _card_post(2), _card_post(3)]
+    _day(2)
+    assert world.mails == [] and _state(tmp_path).sightings == []
+
+
+def test_run_news_change_mails_without_recommendation(world: World, tmp_path: Path) -> None:
+    _write_config(tmp_path, topics=[TOPIC_RAW])
+    world.news_changes = [
+        Change("news:t1:공고:2027-01-02", "제도", "지어낸 제도: 지어낸 공고", "")
+    ]
+    assert _day(2) == 0
+    body = world.mails[0][1]
+    assert "지어낸 제도" in body and "지금 추천" not in body and "물건 목록" not in body
+    assert _state(tmp_path).last_ok["제도"] == "2027-01-02"
+    _day(3)
+    assert len(world.mails) == 1
+
+
+def test_run_news_not_fetched_without_topics(world: World) -> None:
+    assert _day(2) == 0
+    assert world.news_calls == 0
+
+
+def test_run_news_not_fetched_after_delivery(world: World, tmp_path: Path) -> None:
+    _write_config(tmp_path, topics=[TOPIC_RAW])
+    _connect(tmp_path)
+    world.records = {"date:delivered": "2027-01-01"}
+    _day(2)
+    assert world.news_calls == 0
+
+
+def test_run_news_stays_off_when_site_fails_after_delivery(world: World, tmp_path: Path) -> None:
+    _write_config(tmp_path, topics=[TOPIC_RAW])
+    _connect(tmp_path)
+    world.records = {"date:delivered": "2027-01-01"}
+    _day(2)
+    (tmp_path / "site.json").write_text("{깨짐", encoding="utf-8")
+    _day(3)
+    assert world.news_calls == 0
+
+
+def test_run_weekly_topic_is_read_once_a_week(world: World, tmp_path: Path) -> None:
+    _write_config(tmp_path, topics=[TOPIC_RAW | {"every_days": 7}])
+    for day in range(2, 9):
+        _day(day)
+    assert world.news_calls == 1
+    _day(9)
+    assert world.news_calls == 2
+
+
+def test_run_weekly_topic_is_read_again_when_mail_failed(world: World, tmp_path: Path) -> None:
+    _write_config(tmp_path, topics=[TOPIC_RAW | {"every_days": 7}])
+    world.news_changes = [Change("news:t1:공고:2027-01-02", "제도", "지어낸 제도: 지어낸 공고", "")]
+    world.mail_ok = False
+    _day(2)
+    _day(3)
+    assert world.news_calls == 2
+
+
+def test_run_news_stops_by_hand_mark_without_site(world: World, tmp_path: Path) -> None:
+    _write_config(tmp_path, topics=[TOPIC_RAW])
+    state = _state(tmp_path)
+    state.done["인도"] = "2027-01-01"
+    save_state(tmp_path / "state.json", state)
+    _day(2)
+    assert world.news_calls == 0
+
+
+def test_run_news_partial_failure_still_mails_found(world: World, tmp_path: Path) -> None:
+    _write_config(tmp_path, topics=[TOPIC_RAW])
+    world.news_changes = [Change("news:t1:공고:2027-01-02", "제도", "지어낸 제도: 지어낸 공고", "")]
+    world.news_error = NewsError("t0: 지어낸 오류")
+    assert _day(2) == 1
+    assert len(world.mails) == 1 and "지어낸 제도" in world.mails[0][1]
+    assert _state(tmp_path).failed_days["제도"] == ["2027-01-02"]
+
+
+def test_run_news_failure_logs_detail_and_mails_after_two_days(
+    world: World, tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    _write_config(tmp_path, topics=[TOPIC_RAW])
+    world.news_error = NewsError("지어낸 오류")
+    assert _day(2) == 1
+    assert "제도 읽기 실패 NewsError: 지어낸 오류" in capsys.readouterr().err
+    assert world.mails == []
+    assert _day(3) == 1
+    assert len(world.mails) == 1 and "제도 소식을 이틀째 읽지 못했습니다" in world.mails[0][1]
+
+
+def test_run_news_failure_does_not_stop_prices(world: World, tmp_path: Path) -> None:
+    _write_config(tmp_path, topics=[TOPIC_RAW])
+    _day(2)
+    world.offers, world.news_error = [_offer(80_000)], NewsError("지어낸 오류")
+    assert _day(3) == 1
+    assert len(world.mails) == 1 and "매트 하나" in world.mails[0][1]

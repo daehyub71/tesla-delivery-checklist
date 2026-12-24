@@ -6,10 +6,8 @@ import { man, morningStatus, openChanges, pricedOptions, won } from "@/lib/picks
 import { useRecords, useToday } from "@/lib/records";
 import { useMorning } from "@/lib/sync";
 import type { Morning, Picks as PicksData } from "@/lib/types";
+import { BuyList, SOFT_BUTTON } from "./BuyList";
 import { Picture } from "./Picture";
-
-const SOFT_BUTTON =
-  "inline-flex min-h-11 items-center justify-center rounded bg-soft px-4 text-sm font-semibold";
 
 /** 추천 화면. 틴팅 업체 한 곳과 물건별 상품 목록을 보여 준다. */
 export function Picks({
@@ -65,9 +63,16 @@ export function Picks({
                     </button>
                   </>
                 ) : (
-                  <button type="button" className={SOFT_BUTTON} onClick={() => answer(c.id, "그대로")}>
-                    확인했어요
-                  </button>
+                  <>
+                    <button type="button" className={SOFT_BUTTON} onClick={() => answer(c.id, "그대로")}>
+                      확인했어요
+                    </button>
+                    {(c.kind === "새 업체" || c.kind === "제도") && c.url.startsWith("https://") && (
+                      <a href={c.url} target="_blank" rel="noreferrer" className={SOFT_BUTTON}>
+                        자세히 보기
+                      </a>
+                    )}
+                  </>
                 )}
               </div>
             </div>
@@ -168,6 +173,12 @@ export function Picks({
       </Hero>
 
       <section className="px-6 pb-12 md:px-14 md:pb-16">
+        <BuyList
+          buys={picks.buys ?? []}
+          bought={records.bought}
+          tintBooked={records.tintBooked}
+          setBought={setBought}
+        />
         {picks.items.map((item, index) => (
           <ItemBlock
             key={item.id}
