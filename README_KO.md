@@ -27,6 +27,7 @@ cd web && npm install && npm run dev   # 예시 자료, http://localhost:3000
 - 살 것 목록, 전기차 보조금과 세금이 바뀐다는 소식
 - 고를 수 있는 짧은 물건 목록과 최저가 표시
 - 달라진 점이나 기한이 온 할 일이 있는 날에만 오는 07:00 메일
+- 07:30에 아침 작업을 확인해, 다시 돌려도 고장이면 그날 메일로 알림
 - 브라우저에 먼저 저장하고, 로그인해야 열리는 Cloudflare Worker로 기기끼리 맞추는 기록 (나중에 누른 것을 따름)
 - 인터넷이 끊겨도 되는 인도 당일 확인
 
@@ -60,7 +61,7 @@ venv/bin/pytest
 venv/bin/python -m morning.run --dry-run   # 저장하거나 보내지 않고 확인
 venv/bin/python -m morning.mark 틴팅 완료    # 예약했으면 그만 찾기
 venv/bin/python -m morning.mark 인도 완료    # 차를 받았으면 제도 소식 그만 찾기
-scripts/install_launchd.sh --load          # 매일 07:00 예약
+scripts/install_launchd.sh --load          # 07:00 실행과 07:30 확인 예약
 ```
 
 ## 문서

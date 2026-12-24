@@ -27,6 +27,7 @@ The official steps are easy to find. Choosing a tinting shop or a set of floor m
 - A shopping list, and news about changes to EV subsidies and taxes
 - A short list of items to choose from, with the lowest price marked
 - An email at 07:00, only on days when something changed or a task is due
+- A 07:30 check that retries a failed run and emails you the same day if it is still broken
 - Records saved in the browser first, then synced between devices through a login-only Cloudflare Worker (the later press wins)
 - A delivery-day inspection that works offline
 
@@ -60,7 +61,7 @@ The morning job reads `config.json` (search terms, shops, items, areas to look f
 venv/bin/python -m morning.run --dry-run   # check without saving or sending
 venv/bin/python -m morning.mark 틴팅 완료    # tinting is booked, stop looking
 venv/bin/python -m morning.mark 인도 완료    # car delivered, stop subsidy and tax news
-scripts/install_launchd.sh --load          # schedule for 07:00 every day
+scripts/install_launchd.sh --load          # schedule 07:00 run and 07:30 check
 ```
 
 ## Documents (Korean)

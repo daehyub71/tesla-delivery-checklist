@@ -33,7 +33,16 @@ from morning.types import Change, Config, Item, Offer, Shop, Source, State
 KST = timezone(timedelta(hours=9))
 REPO_ROOT = Path(__file__).resolve().parent.parent
 FAIL_DAYS = 2
+RUN_RECORD = "last_run.json"  # 확인 작업(morning.watch)이 읽는 오늘 결과
 READ_TRIES = 3  # 이만큼 못 읽은 글은 더 고르지 않는다
+
+
+def _record(folder: Path, today: str, *, done: bool, ok: bool) -> None:
+    """오늘 결과를 남긴다. 못 남기면 확인 작업이 안 끝난 것으로 보고 다시 돌린다."""
+    try:
+        write_private_json(folder / RUN_RECORD, {"date": today, "done": done, "ok": ok})
+    except OSError as error:
+        print(f"결과를 남기지 못했습니다: {type(error).__name__}", file=sys.stderr)
 
 
 @contextmanager
@@ -419,6 +428,8 @@ def main(argv: Sequence[str] | None = None) -> int:
             result = _work(folder, args.date, args.dry_run)
         except Exception as error:  # 설정이나 기록 파일이 깨진 경우. 한 번만 알린다
             print(f"아침 작업이 멈춤: {type(error).__name__}: {error}", file=sys.stderr)
+            if not args.dry_run:
+                _record(folder, args.date, done=False, ok=False)
             if not args.dry_run and not stopped.exists():
                 body = f"{args.date} 아침 확인이 설정이나 기록 파일 문제로 멈췄습니다."
                 if send("아침 확인이 멈췄습니다", body, load_env(folder / "mail.env")):
@@ -426,6 +437,7 @@ def main(argv: Sequence[str] | None = None) -> int:
             return 1
         if not args.dry_run:
             stopped.unlink(missing_ok=True)
+            _record(folder, args.date, done=True, ok=result == 0)
         return result
 
 

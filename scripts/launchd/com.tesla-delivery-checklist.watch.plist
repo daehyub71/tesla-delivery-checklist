@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<!-- 아침 작업 확인. 매일 07:30 (맥 시각). __ 로 감싼 값은 설치할 때 채운다: scripts/install_launchd.sh -->
+<plist version="1.0">
+<dict>
+    <key>Label</key>
+    <string>com.tesla-delivery-checklist.watch</string>
+    <key>ProgramArguments</key>
+    <array>
+        <string>/usr/bin/caffeinate</string>
+        <string>-i</string>
+        <string>/bin/bash</string>
+        <string>__ROOT__/scripts/watch.sh</string>
+    </array>
+    <key>WorkingDirectory</key>
+    <string>__ROOT__</string>
+    <key>EnvironmentVariables</key>
+    <dict>
+        <key>PATH</key>
+        <string>__EGO_DIR__:/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin</string>
+        <key>PYTHONUNBUFFERED</key>
+        <string>1</string>
+    </dict>
+    <key>StartCalendarInterval</key>
+    <dict>
+        <key>Hour</key><integer>7</integer>
+        <key>Minute</key><integer>30</integer>
+    </dict>
+    <key>RunAtLoad</key>
+    <false/>
+    <key>StandardOutPath</key>
+    <string>__HOME__/.cache/tesla-delivery-checklist/morning/morning.log</string>
+    <key>StandardErrorPath</key>
+    <string>__HOME__/.cache/tesla-delivery-checklist/morning/morning.log</string>
+</dict>
+</plist>
