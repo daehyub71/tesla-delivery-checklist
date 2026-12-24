@@ -14,8 +14,7 @@
     {
       "binding": "DB",
       "database_name": "tesla-delivery-checklist",
-      // 자리표시. M6 에서 실제 데이터베이스를 만든 뒤 채운다.
-      "database_id": "00000000-0000-0000-0000-000000000000",
+      "database_id": "8eabe60b-dd4e-4672-aea0-9f6ad28706f3",
     },
   ],
   "workers_dev": true,

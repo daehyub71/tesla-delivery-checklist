@@ -4,7 +4,7 @@
 
 A personal checklist for a new Model Y, from the day of the order to one year after delivery.
 
-> **Status: the morning job and the screens work locally. There is no login or deployment yet.** The screenshots use made-up sample data.
+> **Status: the morning job is running, and the site is deployed behind a login that only the owner can pass.** The screenshots use made-up sample data.
 >
 > This is an unofficial personal project. It is not affiliated with or endorsed by Tesla.
 
@@ -20,7 +20,7 @@ cd web && npm install && npm run dev   # sample data, http://localhost:3000
 
 The official steps are easy to find. Choosing a tinting shop or a set of floor mats is not: reviews are scattered and many of them are ads. This project reads them every morning and gives one recommendation, plus whatever changed.
 
-## Features (not deployed yet; offline delivery day is still to come)
+## Features (offline delivery day is still to come)
 
 - Tasks in eight stages, with due dates calculated from the order and delivery dates
 - One recommended tinting shop, with one backup. A shop not on the list is reported once three or more owners recommend it

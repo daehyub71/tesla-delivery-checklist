@@ -20,6 +20,7 @@ venv/bin/python -m scripts.check_data              # 자료 형식·근거 (예�
 cd web && npm run dev                              # 예시 자료 화면
 cd web && npm run dev:mine                         # 실제 자료 화면 (out/ 은 커밋 금지)
 cd web && npm run local                            # 실제 자료 + 기록 서버 (127.0.0.1:8792, 로그인 없이)
+scripts/deploy.sh                                  # 실제 자료로 배포 (잠겨 있지 않으면 멈춤)
 ```
 
 ## 규칙
